@@ -120,6 +120,8 @@
           <button id="downloadSampleCsvBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Download Sample CSV</button>
           <label for="csvFileInput" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition">Import TopstepX CSV</label>
           <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+          <button id="vaultBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 transition">Connect Obsidian Folder</button>
+          <span id="vaultStatus" class="text-[11px] text-slate-400"></span>
           <button id="exportObsidianBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition">Export Obsidian (.md)</button>
           <button id="exportJsonBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Backup JSON</button>
           <label for="jsonFileInput" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition">Restore JSON</label>
@@ -474,6 +476,7 @@
           form: { model, unit, feePer, contracts: $('tradeContracts').value, risk: $('tradeRisk').value }
         }));
       } catch (e) {}
+      scheduleVaultWrite();
     }
 
     const $ = id => document.getElementById(id);
@@ -1264,6 +1267,121 @@
       if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('tradeForm').requestSubmit(); }
     });
 
+    // ---------- Obsidian folder sync (Chrome / Edge on PC) ----------
+    // Pick a folder inside your vault once. Every save then writes trades.json (the data) and
+    // "MNQ Trade Journal.md" (readable note) into it, and the app loads trades.json back on open.
+    const VAULT = { handle: null, ok: false, timer: null };
+
+    function idb(mode, fn) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('mnq-logger', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('kv');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', mode);
+          const req = fn(tx.objectStore('kv'));
+          tx.oncomplete = () => resolve(req && req.result);
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    }
+
+    function vaultUi(msg) {
+      $('vaultStatus').textContent = msg;
+      $('vaultBtn').textContent = VAULT.ok ? 'Obsidian: connected ✓' : VAULT.handle ? 'Reconnect Obsidian Folder' : 'Connect Obsidian Folder';
+    }
+
+    async function readVaultTrades() {
+      try {
+        const file = await (await VAULT.handle.getFileHandle('trades.json')).getFile();
+        const arr = JSON.parse(await file.text());
+        return Array.isArray(arr) ? arr.map(migrateTrade) : [];
+      } catch (e) { return []; }
+    }
+
+    function mergeTrades(fromFile, local) {
+      const byId = new Map();
+      [...fromFile, ...local].forEach(t => byId.set(t.id, t));
+      return [...byId.values()];
+    }
+
+    function buildJournalMd() {
+      const m = computeAccountMetrics();
+      const out = [
+        '---', 'type: trade-journal', `account: "${m.acct.label}"`, `net_pnl: ${m.netPnl.toFixed(2)}`,
+        `balance: ${m.runningBal.toFixed(2)}`, `trades: ${state.trades.length}`,
+        `updated: ${todayStr()} ${nowTime()}`, 'tags: [trading, topstep, mnq]', '---', '',
+        '# MNQ Trade Journal', '',
+        `**Net P&L:** ${fmtMoney(m.netPnl, true)} · **Balance:** ${fmtMoney(m.runningBal)} · **DD buffer:** ${fmtMoney(m.mllBuffer)} · **Consistency:** ${m.consistencyPct.toFixed(1)}%`, ''
+      ];
+      Object.keys(m.byDay).sort().reverse().forEach(d => {
+        const info = m.byDay[d];
+        out.push(`## ${d} · ${fmtMoney(info.pnl, true)} · ${info.count} trade${info.count > 1 ? 's' : ''}${info.allGood ? '' : ' · ⚠ rule break'}`, '',
+          '| Time | Side | Qty | Net | R | Model | Rules | Notes |', '|---|---|---|---|---|---|---|---|');
+        state.trades.filter(t => t.date === d).sort((a, b) => (a.time || '').localeCompare(b.time || '')).forEach(t => {
+          const s = calcTradeStats(t);
+          out.push(`| ${t.time || ''} | ${t.dir} | ${t.contracts} | ${fmtMoney(s.pnl, true)} | ${s.rr === null ? '' : s.rr.toFixed(2)} | ${t.model} | ${t.goodTrade ? '✓' : '✗'} | ${(t.notes || '').replace(/\|/g, '/')} |`);
+        });
+        out.push('');
+      });
+      return out.join('\n');
+    }
+
+    async function writeVaultFile(name, text) {
+      const fh = await VAULT.handle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(text);
+      await w.close();
+    }
+
+    function scheduleVaultWrite() {
+      if (!VAULT.ok) return;
+      clearTimeout(VAULT.timer);
+      VAULT.timer = setTimeout(async () => {
+        try {
+          await writeVaultFile('trades.json', JSON.stringify(state.trades, null, 2));
+          await writeVaultFile('MNQ Trade Journal.md', buildJournalMd());
+          vaultUi(`Saved to "${VAULT.handle.name}" at ${nowTime()}`);
+        } catch (e) {
+          VAULT.ok = false;
+          vaultUi('Lost access to the folder · click Reconnect');
+        }
+      }, 400);
+    }
+
+    async function vaultAttach() {
+      VAULT.ok = true;
+      const fromFile = await readVaultTrades();
+      if (fromFile.length) {
+        if (state.isDemo) { state.trades = []; state.isDemo = false; }
+        state.trades = mergeTrades(fromFile, state.trades);
+      }
+      vaultUi(`Connected to "${VAULT.handle.name}" · ${fromFile.length} trades found there`);
+      saveState();
+      render();
+    }
+
+    $('vaultBtn').addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) { vaultUi('Folder sync needs Chrome or Edge on a PC'); return; }
+      try {
+        if (VAULT.handle && !VAULT.ok && (await VAULT.handle.requestPermission({ mode: 'readwrite' })) === 'granted') { await vaultAttach(); return; }
+        if (VAULT.ok) return;
+        VAULT.handle = await window.showDirectoryPicker({ id: 'mnq-vault', mode: 'readwrite' });
+        await idb('readwrite', s => s.put(VAULT.handle, 'vault'));
+        await vaultAttach();
+      } catch (e) { /* picker cancelled */ }
+    });
+
+    async function vaultInit() {
+      if (!window.showDirectoryPicker) return;
+      try {
+        VAULT.handle = await idb('readonly', s => s.get('vault'));
+        if (!VAULT.handle) return;
+        if ((await VAULT.handle.queryPermission({ mode: 'readwrite' })) === 'granted') await vaultAttach();
+        else vaultUi(`Click to reconnect "${VAULT.handle.name}"`);
+      } catch (e) {}
+    }
+
     // ---------- init ----------
     loadState();
     try {
@@ -1277,6 +1395,7 @@
     syncFees();
     paintChips();
     render();
+    vaultInit();
   </script>
 </body>
 </html>
