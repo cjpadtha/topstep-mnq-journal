@@ -68,6 +68,7 @@
       <button type="button" data-tab="journal" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 transition">Journal &amp; Calendar</button>
       <button type="button" data-tab="edge" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">Edge &amp; Sizing Analyzer</button>
       <button type="button" data-tab="odds" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">Challenge Odds &amp; Value</button>
+      <button type="button" data-tab="money" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">Money In / Out</button>
     </nav>
 
     <!-- Prop Firm Rule Metrics -->
@@ -367,6 +368,71 @@
         </div>
       </section>
     </div>
+
+    <!-- TAB 4: MONEY IN / OUT -->
+    <div id="tab-money" class="hidden space-y-6">
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Spent on accounts</div>
+          <div id="monSpent" class="text-2xl font-bold tabular-nums mt-1 text-rose-400">$0.00</div>
+          <div id="monSpentSub" class="text-xs text-slate-400 mt-1">0 accounts</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Payouts received</div>
+          <div id="monPaid" class="text-2xl font-bold tabular-nums mt-1 text-emerald-400">$0.00</div>
+          <div id="monPaidSub" class="text-xs text-slate-400 mt-1">0 payouts</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Real money net</div>
+          <div id="monNet" class="text-2xl font-bold tabular-nums mt-1 text-white">$0.00</div>
+          <div id="monNetSub" class="text-xs text-slate-400 mt-1">Payouts minus what you spent</div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Accounts bought <span class="text-rose-400">(money out)</span></h2>
+            <p class="text-xs text-slate-400">Every evaluation, reset or activation you paid for. Tap a saved name to fill it in.</p>
+          </div>
+          <form id="costForm" class="space-y-2.5" autocomplete="off">
+            <div id="costChips" class="flex flex-wrap gap-1.5"></div>
+            <div class="grid grid-cols-12 gap-2">
+              <input id="costName" type="text" placeholder="Name (e.g. Topstep 50K)" class="inp col-span-12 sm:col-span-5" />
+              <input id="costAmt" type="number" step="0.01" min="0" placeholder="$ paid" class="inp col-span-6 sm:col-span-3 tabular-nums" />
+              <input id="costDate" type="date" class="inp col-span-6 sm:col-span-4 !py-1.5 text-xs" />
+            </div>
+            <div id="costErr" class="hidden text-xs text-rose-400"></div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-semibold text-sm transition">Add account cost</button>
+          </form>
+          <p class="text-[11px] text-slate-500">Tap an account's status to switch it: Active → Passed → Funded → Lost.</p>
+          <div id="costList" class="space-y-1.5 max-h-96 overflow-y-auto pr-1"></div>
+        </section>
+
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Payouts <span class="text-emerald-400">(money in)</span></h2>
+            <p class="text-xs text-slate-400">Money actually paid out to you (after the split).</p>
+          </div>
+          <form id="payForm" class="space-y-2.5" autocomplete="off">
+            <div id="payChips" class="flex flex-wrap gap-1.5"></div>
+            <div class="grid grid-cols-12 gap-2">
+              <input id="payName" type="text" placeholder="From (e.g. Topstep 50K)" class="inp col-span-12 sm:col-span-5" />
+              <input id="payAmt" type="number" step="0.01" min="0" placeholder="$ received" class="inp col-span-6 sm:col-span-3 tabular-nums" />
+              <input id="payDate" type="date" class="inp col-span-6 sm:col-span-4 !py-1.5 text-xs" />
+            </div>
+            <div id="payErr" class="hidden text-xs text-rose-400"></div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">Add payout</button>
+          </form>
+          <div id="payList" class="space-y-1.5 max-h-96 overflow-y-auto pr-1"></div>
+        </section>
+      </div>
+
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-white mb-3">By account name</h2>
+        <div id="firmBreakdown" class="space-y-2"></div>
+      </section>
+    </div>
   </div>
 
   <script>
@@ -429,7 +495,8 @@
       calYear: now.getFullYear(),
       calMonth: now.getMonth(),
       selectedDate: null,
-      activeTab: 'journal'
+      activeTab: 'journal',
+      ledger: { costs: [], payouts: [] }
     };
     let form = { date: todayStr(), dir: 'Long', result: 'win', unit: 'usd', model: 'OTE', good: true, feePer: 1.22 };
 
@@ -459,6 +526,7 @@
             state.trades = parsed.trades.map(migrateTrade);
             state.accountKey = ACCOUNTS[parsed.accountKey] ? parsed.accountKey : '50k_noact';
             state.isDemo = Boolean(parsed.isDemo);
+            if (parsed.ledger) state.ledger = { costs: parsed.ledger.costs || [], payouts: parsed.ledger.payouts || [] };
             if (parsed.form) form = { ...form, ...parsed.form, date: todayStr() };
             return;
           }
@@ -472,7 +540,7 @@
       try {
         const { model, unit, feePer } = form;
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          accountKey: state.accountKey, trades: state.trades, isDemo: state.isDemo,
+          accountKey: state.accountKey, trades: state.trades, isDemo: state.isDemo, ledger: state.ledger,
           form: { model, unit, feePer, contracts: $('tradeContracts').value, risk: $('tradeRisk').value }
         }));
       } catch (e) {}
@@ -670,7 +738,8 @@
       $('guardrailSub').textContent = detail;
       $('guardrailStats').innerHTML = `
         <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Day P&amp;L: ${fmtMoney(dayInfo.pnl, true)} · ${dayInfo.count} tr</span>
-        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">DD Buffer: ${fmtMoney(m.mllBuffer)}</span>`;
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">DD Buffer: ${fmtMoney(m.mllBuffer)}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Real money (payouts − accounts): ${fmtMoney(ledgerTotals().net, true)}</span>`;
     }
 
     // ---------- charts / metrics ----------
@@ -1064,7 +1133,7 @@
     // ---------- tabs / render ----------
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['journal', 'edge', 'odds'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== tabName));
+      ['journal', 'edge', 'odds', 'money'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== tabName));
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.getAttribute('data-tab') === tabName;
         btn.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`;
@@ -1081,6 +1150,7 @@
       renderEdgeAnalyzer(m);
       if (state.activeTab === 'edge') renderEquityChart(m);
       renderOddsTable();
+      renderMoney();
     }
 
     // ---------- events ----------
@@ -1247,7 +1317,7 @@
       download('Topstep_MNQ_Journal.md', lines.join('\n'), 'text/markdown');
     });
 
-    $('exportJsonBtn').addEventListener('click', () => download('trades.json', JSON.stringify(state.trades, null, 2), 'application/json'));
+    $('exportJsonBtn').addEventListener('click', () => download('mnq-journal-backup.json', JSON.stringify({ trades: state.trades, ledger: state.ledger }, null, 2), 'application/json'));
     $('jsonFileInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1256,6 +1326,11 @@
         try {
           const arr = JSON.parse(ev.target.result);
           if (Array.isArray(arr)) { state.trades = arr.map(migrateTrade); state.isDemo = false; saveState(); render(); }
+          else if (arr && Array.isArray(arr.trades)) {
+            state.trades = arr.trades.map(migrateTrade); state.isDemo = false;
+            if (arr.ledger) state.ledger = { costs: arr.ledger.costs || [], payouts: arr.ledger.payouts || [] };
+            saveState(); render();
+          }
         } catch (err) {}
       };
       reader.readAsText(file);
@@ -1265,6 +1340,114 @@
     // Enter in any quick-log field saves the trade.
     $('tradeForm').addEventListener('keydown', e => {
       if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('tradeForm').requestSubmit(); }
+    });
+
+    // ---------- money in / out (account costs & payouts) ----------
+    const STATUS = ['Active', 'Passed', 'Funded', 'Lost'];
+    const STATUS_CLS = { Active: 'bg-sky-500/15 text-sky-300', Passed: 'bg-emerald-500/15 text-emerald-300', Funded: 'bg-purple-500/15 text-purple-300', Lost: 'bg-rose-500/15 text-rose-300' };
+    const DEFAULT_COST_CHIPS = [['Vest', 10], ['Topstep 50K', 50], ['Lucid', 70]];
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const byDateDesc = (a, b) => (b.date + b.id).localeCompare(a.date + a.id);
+
+    function ledgerTotals() {
+      const spent = state.ledger.costs.reduce((a, c) => a + c.amount, 0);
+      const paid = state.ledger.payouts.reduce((a, p) => a + p.amount, 0);
+      return { spent, paid, net: paid - spent };
+    }
+
+    function renderMoney() {
+      const C = state.ledger.costs, P = state.ledger.payouts;
+      const { spent, paid, net } = ledgerTotals();
+      $('monSpent').textContent = spent ? '-' + fmtMoney(spent) : '$0.00';
+      $('monSpentSub').textContent = `${C.length} account${C.length === 1 ? '' : 's'} · ${C.filter(c => c.status === 'Lost').length} lost · ${C.filter(c => c.status === 'Funded').length} funded`;
+      $('monPaid').textContent = fmtMoney(paid, true);
+      $('monPaidSub').textContent = `${P.length} payout${P.length === 1 ? '' : 's'}`;
+      $('monNet').textContent = fmtMoney(net, true);
+      $('monNet').className = `text-2xl font-bold tabular-nums mt-1 ${net > 0 ? 'text-emerald-400' : net < 0 ? 'text-rose-400' : 'text-white'}`;
+      $('monNetSub').textContent = net >= 0 ? (C.length || P.length ? 'Payouts cover everything you spent' : 'Payouts minus what you spent') : `${fmtMoney(-net)} more in payouts to break even`;
+
+      const seen = new Map();
+      C.slice().sort(byDateDesc).forEach(c => { if (!seen.has(c.name)) seen.set(c.name, c.amount); });
+      DEFAULT_COST_CHIPS.forEach(([n, a]) => { if (!seen.has(n)) seen.set(n, a); });
+      $('costChips').innerHTML = [...seen.entries()].slice(0, 8).map(([n, a]) => `<button type="button" class="chip" data-n="${esc(n)}" data-a="${a}">${esc(n)} · $${a}</button>`).join('');
+      const pnames = [...new Set([...P.slice().sort(byDateDesc).map(p => p.name), ...C.filter(c => c.status === 'Funded').map(c => c.name)])].slice(0, 8);
+      $('payChips').innerHTML = pnames.map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+
+      const empty = msg => `<div class="text-xs text-slate-500 py-3 text-center">${msg}</div>`;
+      $('costList').innerHTML = C.length ? C.slice().sort(byDateDesc).map(c => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono-num text-slate-500">${c.date.slice(5)}</span>
+            <span class="text-slate-200 font-medium truncate">${esc(c.name)}</span>
+            <button type="button" data-cstat="${c.id}" class="px-2 py-0.5 rounded-full font-semibold ${STATUS_CLS[c.status] || STATUS_CLS.Active}">${c.status}</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold font-mono-num text-rose-400">-${fmtMoney(c.amount)}</span>
+            <button type="button" data-cdel="${c.id}" class="text-slate-500 hover:text-rose-400 px-1" title="Delete">✕</button>
+          </div>
+        </div>`).join('') : empty('No accounts yet. Add what you paid for each evaluation or reset.');
+      $('payList').innerHTML = P.length ? P.slice().sort(byDateDesc).map(p => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono-num text-slate-500">${p.date.slice(5)}</span>
+            <span class="text-slate-200 font-medium truncate">${esc(p.name)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold font-mono-num text-emerald-400">${fmtMoney(p.amount, true)}</span>
+            <button type="button" data-pdel="${p.id}" class="text-slate-500 hover:text-rose-400 px-1" title="Delete">✕</button>
+          </div>
+        </div>`).join('') : empty('No payouts yet.');
+
+      const firms = {};
+      C.forEach(c => { const f = firms[c.name] ||= { spent: 0, paid: 0, n: 0, lost: 0 }; f.spent += c.amount; f.n += 1; if (c.status === 'Lost') f.lost += 1; });
+      P.forEach(p => { const f = firms[p.name] ||= { spent: 0, paid: 0, n: 0, lost: 0 }; f.paid += p.amount; });
+      const names = Object.keys(firms).sort((a, b) => (firms[b].paid - firms[b].spent) - (firms[a].paid - firms[a].spent));
+      $('firmBreakdown').innerHTML = names.length ? names.map(n => {
+        const f = firms[n], fn = f.paid - f.spent;
+        return `<div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 text-sm">
+          <div><div class="font-semibold text-white">${esc(n)}</div><div class="text-xs text-slate-400">${f.n} bought · ${f.lost} lost · spent ${fmtMoney(f.spent)} · paid out ${fmtMoney(f.paid)}</div></div>
+          <div class="font-bold font-mono-num ${fn >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(fn, true)}</div></div>`;
+      }).join('') : empty('Add accounts and payouts to see the net per firm.');
+    }
+
+    function ledgerAdd(kind) {
+      const isCost = kind === 'cost';
+      const name = $(isCost ? 'costName' : 'payName').value.trim();
+      const amount = parseFloat($(isCost ? 'costAmt' : 'payAmt').value);
+      const date = $(isCost ? 'costDate' : 'payDate').value || todayStr();
+      const err = $(isCost ? 'costErr' : 'payErr');
+      if (!name || !(amount > 0)) { err.textContent = 'Enter a name and an amount above $0.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      const item = { id: (isCost ? 'c-' : 'p-') + Date.now(), name, amount: Math.round(Math.abs(amount) * 100) / 100, date };
+      if (isCost) { item.status = 'Active'; state.ledger.costs.push(item); } else state.ledger.payouts.push(item);
+      $(isCost ? 'costAmt' : 'payAmt').value = '';
+      saveState();
+      render();
+    }
+
+    $('costForm').addEventListener('submit', e => { e.preventDefault(); ledgerAdd('cost'); });
+    $('payForm').addEventListener('submit', e => { e.preventDefault(); ledgerAdd('pay'); });
+    $('costChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      $('costName').value = b.dataset.n; $('costAmt').value = b.dataset.a; $('costAmt').focus();
+    });
+    $('payChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      $('payName').value = b.dataset.n; $('payAmt').focus();
+    });
+    $('costList').addEventListener('click', e => {
+      const s = e.target.closest('[data-cstat]');
+      if (s) {
+        const c = state.ledger.costs.find(x => x.id === s.dataset.cstat);
+        if (c) { c.status = STATUS[(STATUS.indexOf(c.status) + 1) % STATUS.length]; saveState(); render(); }
+        return;
+      }
+      const d = e.target.closest('[data-cdel]');
+      if (d) { state.ledger.costs = state.ledger.costs.filter(x => x.id !== d.dataset.cdel); saveState(); render(); }
+    });
+    $('payList').addEventListener('click', e => {
+      const d = e.target.closest('[data-pdel]');
+      if (d) { state.ledger.payouts = state.ledger.payouts.filter(x => x.id !== d.dataset.pdel); saveState(); render(); }
     });
 
     // ---------- Obsidian folder sync (Chrome / Edge on PC) ----------
@@ -1314,6 +1497,15 @@
         '# MNQ Trade Journal', '',
         `**Net P&L:** ${fmtMoney(m.netPnl, true)} · **Balance:** ${fmtMoney(m.runningBal)} · **DD buffer:** ${fmtMoney(m.mllBuffer)} · **Consistency:** ${m.consistencyPct.toFixed(1)}%`, ''
       ];
+      const L = ledgerTotals();
+      if (state.ledger.costs.length || state.ledger.payouts.length) {
+        out.push('## Money in / out', '', `**Spent on accounts:** -${fmtMoney(L.spent)} · **Payouts:** ${fmtMoney(L.paid, true)} · **Real net:** ${fmtMoney(L.net, true)}`, '',
+          '| Date | Account | Type | Status | Amount |', '|---|---|---|---|---|');
+        [...state.ledger.costs.map(c => ({ ...c, type: 'Bought' })), ...state.ledger.payouts.map(p => ({ ...p, type: 'Payout' }))]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .forEach(x => out.push(`| ${x.date} | ${x.name.replace(/\|/g, '/')} | ${x.type} | ${x.status || ''} | ${x.type === 'Payout' ? fmtMoney(x.amount, true) : '-' + fmtMoney(x.amount)} |`));
+        out.push('');
+      }
       Object.keys(m.byDay).sort().reverse().forEach(d => {
         const info = m.byDay[d];
         out.push(`## ${d} · ${fmtMoney(info.pnl, true)} · ${info.count} trade${info.count > 1 ? 's' : ''}${info.allGood ? '' : ' · ⚠ rule break'}`, '',
@@ -1340,6 +1532,7 @@
       VAULT.timer = setTimeout(async () => {
         try {
           await writeVaultFile('trades.json', JSON.stringify(state.trades, null, 2));
+          await writeVaultFile('ledger.json', JSON.stringify(state.ledger, null, 2));
           await writeVaultFile('MNQ Trade Journal.md', buildJournalMd());
           vaultUi(`Saved to "${VAULT.handle.name}" at ${nowTime()}`);
         } catch (e) {
@@ -1356,6 +1549,11 @@
         if (state.isDemo) { state.trades = []; state.isDemo = false; }
         state.trades = mergeTrades(fromFile, state.trades);
       }
+      try {
+        const lf = await (await VAULT.handle.getFileHandle('ledger.json')).getFile();
+        const L = JSON.parse(await lf.text());
+        state.ledger = { costs: mergeTrades(L.costs || [], state.ledger.costs), payouts: mergeTrades(L.payouts || [], state.ledger.payouts) };
+      } catch (e) {}
       vaultUi(`Connected to "${VAULT.handle.name}" · ${fromFile.length} trades found there`);
       saveState();
       render();
@@ -1395,6 +1593,7 @@
     syncFees();
     paintChips();
     render();
+    $('costDate').value = $('payDate').value = todayStr();
     vaultInit();
   </script>
 </body>
