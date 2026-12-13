@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Topstep MNQ Trade Logger &amp; Edge Analyzer — Step 2</title>
+  <title>Topstep MNQ Trade Logger</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,8 +16,15 @@
       background-image: radial-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px);
       background-size: 20px 20px;
     }
-    .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-    .tabular-nums { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .font-mono-num, .tabular-nums { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .chip { padding: 0.35rem 0.65rem; border-radius: 0.6rem; font-size: 0.75rem; font-weight: 600; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; cursor: pointer; transition: all .12s; }
+    .chip:hover { border-color: #64748b; color: #fff; }
+    .chip.on { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.6); color: #6ee7b7; }
+    .chip.on-red { background: rgba(244,63,94,.18); border-color: rgba(244,63,94,.6); color: #fda4af; }
+    .chip.on-sky { background: rgba(14,165,233,.18); border-color: rgba(14,165,233,.6); color: #7dd3fc; }
+    .inp { width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #fff; }
+    .inp:focus { outline: none; box-shadow: 0 0 0 2px #10b981; }
+    .lbl { display: block; font-size: 0.7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 0.35rem; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
@@ -27,12 +34,10 @@
       <div>
         <div class="flex items-center gap-2.5 flex-wrap">
           <h1 class="text-xl font-bold tracking-tight text-white">Topstep MNQ Trade Logger</h1>
-          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Step 6 · Equity Curve &amp; Sync</span>
           <span id="demoBadge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Sample Data Active</span>
         </div>
         <p class="text-sm text-slate-400 mt-1">Micro E-mini Nasdaq-100 (<span class="text-slate-200 font-medium">MNQ</span> · $2.00/pt · $0.50/tick) · Saved locally in browser</p>
       </div>
-
       <div class="flex flex-wrap items-center gap-2.5">
         <label for="accountSelect" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Account</label>
         <select id="accountSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -42,12 +47,9 @@
           <option value="labs">$5K Topstep Labs ($79 · 4 Tries)</option>
           <option value="general">$1.5K General Challenge ($99)</option>
         </select>
-        <button id="clearDemoBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-          Clear All
-        </button>
+        <button id="clearDemoBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Clear All</button>
       </div>
     </header>
-
 
     <!-- Live Personal Rule Guardrails -->
     <section id="ruleGuardrailBanner" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -55,7 +57,7 @@
         <span id="guardrailDot" class="mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
         <div>
           <div id="guardrailTitle" class="text-sm font-semibold text-white">Session Status: Active &amp; Within Rules</div>
-          <div id="guardrailSub" class="text-xs text-slate-400 mt-0.5">Prime Windows: 08:30–11:00 ET &amp; 18:00–21:30 ET · Daily Stop: -$500 (if DD &lt; $1.5K) or +$1,000–$1,500</div>
+          <div id="guardrailSub" class="text-xs text-slate-400 mt-0.5"></div>
         </div>
       </div>
       <div id="guardrailStats" class="text-xs font-mono-num text-slate-300 flex flex-wrap gap-2"></div>
@@ -63,18 +65,9 @@
 
     <!-- Navigation Tabs -->
     <nav class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-1.5">
-      <button type="button" data-tab="journal" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 transition">
-        Journal &amp; Calendar
-      </button>
-      <button type="button" data-tab="edge" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
-        Edge &amp; Sizing Analyzer
-      </button>
-      <button type="button" data-tab="odds" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
-        Challenge Odds &amp; Value
-      </button>
-      <button type="button" data-tab="sync" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
-        TradingView, GitHub &amp; Obsidian
-      </button>
+      <button type="button" data-tab="journal" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 transition">Journal &amp; Calendar</button>
+      <button type="button" data-tab="edge" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">Edge &amp; Sizing Analyzer</button>
+      <button type="button" data-tab="odds" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">Challenge Odds &amp; Value</button>
     </nav>
 
     <!-- Prop Firm Rule Metrics -->
@@ -87,7 +80,6 @@
         <div id="metricNetPnl" class="text-2xl font-bold tabular-nums mt-1">$0.00</div>
         <div id="metricBalance" class="text-xs text-slate-400 tabular-nums mt-1">Balance: $50,000.00</div>
       </div>
-
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
         <div class="flex items-center justify-between">
           <span id="metricMllTitle" class="text-xs font-medium text-slate-400 uppercase tracking-wider">MLL Buffer (EOD)</span>
@@ -96,7 +88,6 @@
         <div id="metricMllBuffer" class="text-2xl font-bold tabular-nums mt-1">$2,000.00</div>
         <div id="metricMllLevel" class="text-xs text-slate-400 tabular-nums mt-1">Floor: $48,000.00</div>
       </div>
-
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
         <div class="flex items-center justify-between">
           <span id="metricTargetLabel" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Profit Target</span>
@@ -107,7 +98,6 @@
           <div id="metricTargetBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
-
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Consistency</span>
@@ -123,113 +113,129 @@
       <!-- TopstepX CSV Importer -->
       <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 class="text-sm font-semibold text-white">TopstepX CSV Import (Zero Typing · $0 Cost)</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Export from TopstepX &rarr; <span class="text-slate-200">Trades</span> tab &rarr; CSV, then drop or select the file here.</p>
+          <h2 class="text-sm font-semibold text-white">TopstepX CSV Import</h2>
+          <p class="text-xs text-slate-400 mt-0.5">TopstepX &rarr; <span class="text-slate-200">Trades</span> tab &rarr; export CSV. Re-importing the same file skips trades already logged.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="downloadSampleCsvBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-            Download Sample CSV
-          </button>
-          <label for="csvFileInput" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition">
-            Import TopstepX CSV
-          </label>
+          <button id="downloadSampleCsvBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Download Sample CSV</button>
+          <label for="csvFileInput" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition">Import TopstepX CSV</label>
           <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
-          <button id="exportObsidianBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition">
-            Export Obsidian (.md)
-          </button>
-          <button id="exportJsonBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-            Backup JSON
-          </button>
-          <label for="jsonFileInput" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition">
-            Restore JSON
-          </label>
+          <button id="exportObsidianBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition">Export Obsidian (.md)</button>
+          <button id="exportJsonBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Backup JSON</button>
+          <label for="jsonFileInput" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition">Restore JSON</label>
           <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
         </div>
       </section>
       <div id="csvStatusBanner" class="hidden text-xs rounded-xl px-4 py-2.5 border"></div>
 
-      <!-- Main 2-Column Workspace: Trade Logger + Calendar Journal -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left: Quick MNQ Trade Logger -->
+        <!-- Left: Quick Trade Logger -->
         <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-white">Log MNQ Trade <span id="logSelectedDatePill" class="hidden ml-1.5 text-[11px] font-mono-num px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30"></span></h2>
-            <span id="liveRrBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums">Est. P&amp;L: $0.00 · 0.00R</span>
+            <h2 class="text-base font-semibold text-white">Quick Log</h2>
+            <span id="liveRrBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums">Net: $0.00</span>
           </div>
 
-          <form id="tradeForm" class="space-y-3.5">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="tradeDate" class="block text-xs font-medium text-slate-400 mb-1">Date</label>
-                <input id="tradeDate" type="date" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label for="tradeTime" class="block text-xs font-medium text-slate-400 mb-1">Time (ET)</label>
-                <input id="tradeTime" type="time" value="09:30" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <form id="tradeForm" class="space-y-4" autocomplete="off">
+            <div>
+              <span class="lbl">Day <span class="normal-case text-slate-500 font-normal">· or click a day on the calendar</span></span>
+              <div id="dayChips" class="flex flex-wrap gap-1.5"></div>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-xs text-slate-500">Other date</span>
+                <input id="tradeDate" type="date" class="inp !w-auto !py-1 text-xs" />
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Direction</label>
-                <div class="grid grid-cols-2 gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
-                  <button type="button" id="dirLongBtn" class="py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">Long</button>
-                  <button type="button" id="dirShortBtn" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Short</button>
+                <span class="lbl">Direction</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="dirLongBtn" class="chip on flex-1">Long</button>
+                  <button type="button" id="dirShortBtn" class="chip flex-1">Short</button>
                 </div>
               </div>
               <div>
-                <label for="tradeContracts" class="block text-xs font-medium text-slate-400 mb-1">MNQ Contracts</label>
-                <input id="tradeContracts" type="number" min="1" max="150" step="1" value="2" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="lbl">Time (ET)</span>
+                <div class="flex gap-1.5">
+                  <input id="tradeTime" type="time" class="inp !py-1.5" />
+                  <button type="button" id="timeNowBtn" class="chip">Now</button>
+                </div>
               </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2.5">
-              <div>
-                <label for="entryPrice" class="block text-xs font-medium text-slate-400 mb-1">Entry</label>
-                <input id="entryPrice" type="number" step="0.25" placeholder="21500.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label for="stopPrice" class="block text-xs font-medium text-slate-400 mb-1">Stop Loss</label>
-                <input id="stopPrice" type="number" step="0.25" placeholder="21480.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label for="exitPrice" class="block text-xs font-medium text-slate-400 mb-1">Exit / TP</label>
-                <input id="exitPrice" type="number" step="0.25" placeholder="21540.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2.5">
-              <div class="col-span-2">
-                <label for="tradeModel" class="block text-xs font-medium text-slate-400 mb-1">Entry Model</label>
-                <select id="tradeModel" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                  <option value="OTE">OTE (Fib Rejection / Acceptance)</option>
-                  <option value="ICT">ICT (SMT / OB / FVG / IFVG)</option>
-                  <option value="Mean Reversion">Fair Price Mean Reversion</option>
-                </select>
-              </div>
-              <div>
-                <label for="tradeFees" class="block text-xs font-medium text-slate-400 mb-1">Fees ($)</label>
-                <input id="tradeFees" type="number" step="0.01" min="0" value="2.60" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-800/60 border border-slate-700/80 rounded-xl px-3.5 py-2.5">
-              <div>
-                <div class="text-sm font-medium text-slate-200">Good Trade (Followed Rules)</div>
-                <div class="text-xs text-slate-400">Mark disciplined execution even on a loss</div>
-              </div>
-              <input id="goodTradeCheck" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
             </div>
 
             <div>
-              <label for="tradeNotes" class="block text-xs font-medium text-slate-400 mb-1">Notes (optional)</label>
-              <input id="tradeNotes" type="text" placeholder="e.g., 9:30 NY open displacement, 0.62 OTE + FVG" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="lbl">Contracts</span>
+              <div class="flex flex-wrap items-center gap-1.5" id="qtyChips">
+                <button type="button" class="chip" data-qty="1">1</button>
+                <button type="button" class="chip" data-qty="2">2</button>
+                <button type="button" class="chip" data-qty="3">3</button>
+                <button type="button" class="chip" data-qty="5">5</button>
+                <button type="button" class="chip" data-qty="10">10</button>
+                <input id="tradeContracts" type="number" min="1" max="150" step="1" value="2" class="inp !w-20 !py-1 tabular-nums" />
+              </div>
             </div>
+
+            <div>
+              <span class="lbl">Result</span>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                <button type="button" id="resWinBtn" class="chip on flex-1">Win</button>
+                <button type="button" id="resLossBtn" class="chip flex-1">Loss</button>
+                <button type="button" id="resBeBtn" class="chip flex-1">Break-even</button>
+              </div>
+              <div class="flex gap-1.5">
+                <input id="resultAmount" type="number" step="0.01" min="0" placeholder="Amount" class="inp text-lg font-bold tabular-nums" />
+                <button type="button" id="unitUsdBtn" class="chip on-sky">$</button>
+                <button type="button" id="unitPtsBtn" class="chip">pts</button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Gross P&amp;L before fees. In pts mode: points × $2 × contracts.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="lbl">Risk $ (for R)</span>
+                <div class="flex flex-wrap gap-1.5" id="riskChips">
+                  <button type="button" class="chip" data-risk="100">100</button>
+                  <button type="button" class="chip" data-risk="250">250</button>
+                  <button type="button" class="chip" data-risk="500">500</button>
+                </div>
+                <input id="tradeRisk" type="number" step="1" min="0" placeholder="optional" class="inp mt-1.5 !py-1.5 tabular-nums" />
+              </div>
+              <div>
+                <span class="lbl">Fees $</span>
+                <input id="tradeFees" type="number" step="0.01" min="0" class="inp !py-1.5 tabular-nums" />
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1.5 cursor-pointer"><input id="feesAuto" type="checkbox" checked class="accent-emerald-500" /> Auto ($<span id="feePerLbl">1.22</span>/contract)</label>
+              </div>
+            </div>
+
+            <div>
+              <span class="lbl">Model</span>
+              <div class="flex flex-wrap gap-1.5" id="modelChips">
+                <button type="button" class="chip" data-model="OTE">OTE</button>
+                <button type="button" class="chip" data-model="ICT">ICT</button>
+                <button type="button" class="chip" data-model="Mean Reversion">Mean Rev</button>
+                <button type="button" class="chip" data-model="Other">Other</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button type="button" id="goodTradeBtn" class="chip on flex-1">✓ Followed rules</button>
+              <input id="tradeNotes" type="text" placeholder="Notes (optional)" class="inp flex-[2] !py-1.5" />
+            </div>
+
+            <details id="priceDetails" class="bg-slate-800/40 border border-slate-700/70 rounded-xl px-3 py-2">
+              <summary class="text-xs text-slate-400 cursor-pointer select-none">Prices (optional): entry / stop / exit</summary>
+              <div class="grid grid-cols-3 gap-2 mt-2">
+                <input id="entryPrice" type="number" step="0.25" placeholder="Entry" class="inp !py-1.5 tabular-nums" />
+                <input id="stopPrice" type="number" step="0.25" placeholder="Stop" class="inp !py-1.5 tabular-nums" />
+                <input id="exitPrice" type="number" step="0.25" placeholder="Exit" class="inp !py-1.5 tabular-nums" />
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">Leave Amount empty to calculate P&amp;L from entry/exit. A stop fills Risk $ automatically.</p>
+            </details>
 
             <div id="formError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
 
             <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
-              Save Trade to Journal
+              Save Trade <span class="font-normal opacity-70">(Enter)</span>
             </button>
           </form>
         </section>
@@ -239,21 +245,19 @@
           <div class="flex items-center justify-between mb-4">
             <div>
               <h2 class="text-base font-semibold text-white">Monthly P&amp;L Calendar</h2>
-              <p id="calendarSummary" class="text-xs text-slate-400 mt-0.5">Click any day to filter trades below</p>
+              <p id="calendarSummary" class="text-xs text-slate-400 mt-0.5">Click a day to log on it and filter trades</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="prevMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700">&larr;</button>
-              <span id="calendarMonthLabel" class="text-sm font-semibold text-white min-w-[125px] text-center">December 2026</span>
+              <span id="calendarMonthLabel" class="text-sm font-semibold text-white min-w-[125px] text-center"></span>
               <button id="nextMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700">&rarr;</button>
             </div>
           </div>
-
           <div class="grid grid-cols-8 gap-1.5 text-center text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-1.5">
             <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div class="text-sky-400">Week</div>
           </div>
           <div id="calendarGrid" class="grid grid-cols-8 gap-1.5 flex-1"></div>
 
-          <!-- Clickable Day Inspector -->
           <div id="dayInspector" class="hidden mt-4 pt-4 border-t border-slate-800/90 space-y-2.5">
             <div class="flex items-center justify-between">
               <div>
@@ -274,22 +278,20 @@
             <h2 class="text-base font-semibold text-white">Logged Trades</h2>
             <p id="filterLabel" class="text-xs text-slate-400">Showing all trades</p>
           </div>
-          <button id="showAllTradesBtn" type="button" class="hidden self-start sm:self-auto text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-            Show All Days
-          </button>
+          <button id="showAllTradesBtn" type="button" class="hidden self-start sm:self-auto text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Show All Days</button>
         </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
                 <th class="py-2.5 pr-3">Date / Time</th>
                 <th class="py-2.5 px-3">Side &amp; Qty</th>
-                <th class="py-2.5 px-3">Entry &rarr; Exit (SL)</th>
+                <th class="py-2.5 px-3">Entry &rarr; Exit</th>
                 <th class="py-2.5 px-3">Model &amp; Quality</th>
-                <th class="py-2.5 px-3">R:R</th>
+                <th class="py-2.5 px-3">Risk $</th>
+                <th class="py-2.5 px-3">R</th>
                 <th class="py-2.5 px-3 text-right">Net P&amp;L</th>
-                <th class="py-2.5 pl-3 text-right">Actions</th>
+                <th class="py-2.5 pl-3 text-right"></th>
               </tr>
             </thead>
             <tbody id="tradeTableBody" class="divide-y divide-slate-800/70"></tbody>
@@ -304,38 +306,29 @@
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
           <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Overall Expectancy (EV)</div>
           <div id="edgeOverallEv" class="text-2xl font-bold tabular-nums mt-1 text-white">$0.00 / trade</div>
-          <div id="edgeWinRate" class="text-xs text-slate-400 mt-1">Win Rate: 0% · Avg R:R: 0.00R</div>
+          <div id="edgeWinRate" class="text-xs text-slate-400 mt-1">Win Rate: 0%</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Recommended MNQ Size</div>
-          <div id="edgeRecSize" class="text-2xl font-bold tabular-nums mt-1 text-emerald-400">2 MNQ</div>
-          <div id="edgeRecNote" class="text-xs text-slate-400 mt-1">Based on 5%–10% of remaining DD buffer</div>
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Suggested Risk per Trade</div>
+          <div id="edgeRecSize" class="text-2xl font-bold tabular-nums mt-1 text-emerald-400">—</div>
+          <div id="edgeRecNote" class="text-xs text-slate-400 mt-1">8% of remaining drawdown buffer</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Best Edge Found</div>
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Best Model So Far</div>
           <div id="edgeBestCombo" class="text-xl font-bold mt-1 text-sky-400">—</div>
-          <div id="edgeBestSub" class="text-xs text-slate-400 mt-1">Log or import more trades to refine</div>
+          <div id="edgeBestSub" class="text-xs text-slate-400 mt-1">Log more trades to refine</div>
         </div>
       </section>
-
       <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-base font-semibold text-white">Equity Curve vs. Drawdown Floor</h2>
-            <p class="text-xs text-slate-400">Daily closing balance against your trailing EOD / Static MLL floor</p>
-          </div>
-        </div>
-        <div class="relative h-72">
-          <canvas id="equityChart"></canvas>
-        </div>
+        <h2 class="text-base font-semibold text-white">Equity Curve vs. Drawdown Floor</h2>
+        <p class="text-xs text-slate-400 mb-3">Daily closing balance against your trailing EOD / static MLL floor</p>
+        <div class="relative h-72"><canvas id="equityChart"></canvas></div>
       </section>
-
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-          <h2 class="text-base font-semibold text-white mb-3">Performance by Entry Model</h2>
+          <h2 class="text-base font-semibold text-white mb-3">Performance by Model</h2>
           <div id="modelBreakdown" class="space-y-3"></div>
         </section>
-
         <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
           <h2 class="text-base font-semibold text-white mb-3">Performance by Time of Day (ET)</h2>
           <div id="sessionBreakdown" class="space-y-3"></div>
@@ -349,43 +342,22 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-base font-semibold text-white">Challenge Value &amp; Pass Probability Estimator</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Uses your logged Win Rate &amp; R:R (or adjust below) to estimate pass odds and true cost per funded account.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Uses your win rate &amp; R:R (or adjust below). Rough estimate: fixed drawdown, no consistency rule.</p>
           </div>
-          <button id="syncFromLogBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">
-            Use My Logged Stats
-          </button>
+          <button id="syncFromLogBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Use My Logged Stats</button>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label for="simWinRate" class="block text-xs font-medium text-slate-400 mb-1">Win Rate (%)</label>
-            <input id="simWinRate" type="number" min="0" max="100" step="1" value="55" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
-          </div>
-          <div>
-            <label for="simAvgRr" class="block text-xs font-medium text-slate-400 mb-1">Scaled R:R (Avg Win / Loss)</label>
-            <input id="simAvgRr" type="number" min="0" max="10" step="0.1" value="1.2" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
-          </div>
-          <div>
-            <label for="simRiskPct" class="block text-xs font-medium text-slate-400 mb-1">Risk per Trade (% of DD)</label>
-            <input id="simRiskPct" type="number" min="2" max="50" step="1" value="10" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
-          </div>
-          <div>
-            <label for="simPastLosses" class="block text-xs font-medium text-slate-400 mb-1">Past Eval/Reset Losses ($)</label>
-            <input id="simPastLosses" type="number" min="0" step="10" value="0" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
-          </div>
+          <div><label for="simWinRate" class="lbl">Win Rate (%)</label><input id="simWinRate" type="number" min="0" max="100" step="1" value="55" class="inp tabular-nums" /></div>
+          <div><label for="simAvgRr" class="lbl">Avg Win / Avg Loss</label><input id="simAvgRr" type="number" min="0" max="10" step="0.1" value="1.2" class="inp tabular-nums" /></div>
+          <div><label for="simRiskPct" class="lbl">Risk per Trade (% of DD)</label><input id="simRiskPct" type="number" min="2" max="50" step="1" value="10" class="inp tabular-nums" /></div>
+          <div><label for="simPastLosses" class="lbl">Past Eval/Reset Losses ($)</label><input id="simPastLosses" type="number" min="0" step="10" value="0" class="inp tabular-nums" /></div>
         </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
-                <th class="py-2.5 pr-3">Challenge</th>
-                <th class="py-2.5 px-3">Fee Structure</th>
-                <th class="py-2.5 px-3">DD / Target</th>
-                <th class="py-2.5 px-3">Est. Pass %</th>
-                <th class="py-2.5 px-3">Est. Fails / Pass</th>
-                <th class="py-2.5 px-3">True Cost / Pass</th>
-                <th class="py-2.5 pl-3">Verdict</th>
+                <th class="py-2.5 pr-3">Challenge</th><th class="py-2.5 px-3">Fee Structure</th><th class="py-2.5 px-3">DD / Target</th>
+                <th class="py-2.5 px-3">Est. Pass %</th><th class="py-2.5 px-3">Est. Fails / Pass</th><th class="py-2.5 px-3">True Cost / Pass</th><th class="py-2.5 pl-3">Verdict</th>
               </tr>
             </thead>
             <tbody id="oddsTableBody" class="divide-y divide-slate-800/70"></tbody>
@@ -393,160 +365,99 @@
         </div>
       </section>
     </div>
-
-    <!-- TAB 4: TRADINGVIEW, GITHUB & OBSIDIAN SYNC -->
-    <div id="tab-sync" class="hidden space-y-6">
-      <!-- GitHub trades.json Auto-Sync -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 class="text-base font-semibold text-white">GitHub <code class="text-emerald-300">trades.json</code> Auto-Sync (Phone &amp; Desktop)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Paste your raw GitHub file URL (e.g. <code class="text-slate-300">https://raw.githubusercontent.com/cjpadtha/topstep-mnq-journal/main/trades.json</code>) to pull webhook trades automatically.</p>
-          </div>
-          <button id="syncGithubBtn" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
-            Sync Now
-          </button>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <input id="githubSyncUrl" type="url" placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/trades.json" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-            <input id="githubAutoLoad" type="checkbox" class="w-4 h-4 accent-sky-500 rounded" />
-            Auto-load on open
-          </label>
-        </div>
-        <div id="githubSyncStatus" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
-      </section>
-
-      <!-- Quick Paste TradingView Alert JSON -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 class="text-base font-semibold text-white">Quick Import from TradingView Alert JSON</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Paste a JSON alert from the Pine Script below to log a trade without typing entry, SL, or TP.</p>
-          </div>
-          <button id="importAlertJsonBtn" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-            Import Alert JSON
-          </button>
-        </div>
-        <textarea id="alertJsonInput" rows="2" placeholder='{"date":"2026-12-13","time":"09:35","dir":"Long","contracts":2,"entry":21500,"sl":21480,"exit":21540,"model":"OTE"}' class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-        <div id="alertJsonStatus" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
-      </section>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Pine Script v6 -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-semibold text-white">1. TradingView Pine Script v6</h2>
-              <p class="text-xs text-slate-400">Works on your Essential plan (enable 2FA for webhooks)</p>
-            </div>
-            <button id="copyPineBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">
-              Copy Pine Script
-            </button>
-          </div>
-          <pre id="pineCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-72">//@version=6
-indicator("Topstep MNQ Trade Logger", overlay=true)
-
-dirInput = input.string("Long", "Direction", options=["Long", "Short"])
-qtyInput = input.int(2, "MNQ Contracts", minval=1, maxval=50)
-modelInput = input.string("OTE", "Entry Model", options=["OTE", "ICT", "Mean Reversion"])
-entryPrice = input.price(21500.0, "Entry Price")
-slPrice = input.price(21480.0, "Stop Loss")
-tpPrice = input.price(21540.0, "Take Profit / Exit")
-fireAlert = input.bool(false, "Trigger Log Alert Now")
-
-plot(entryPrice, "Entry", color=color.new(color.sky, 0), linewidth=2)
-plot(slPrice, "Stop Loss", color=color.new(color.red, 0), linewidth=1)
-plot(tpPrice, "Take Profit", color=color.new(color.green, 0), linewidth=1)
-
-if fireAlert and barstate.islast
-    d = str.format("{0,date,yyyy-MM-dd}", time)
-    t = str.format("{0,time,HH:mm}", time)
-    payload = '{"date":"' + d + '","time":"' + t + '","dir":"' + dirInput + '","contracts":' + str.tostring(qtyInput) + ',"entry":' + str.tostring(entryPrice) + ',"sl":' + str.tostring(slPrice) + ',"exit":' + str.tostring(tpPrice) + ',"model":"' + modelInput + '"}'
-    alert(payload, alert.freq_once_per_bar)</pre>
-        </section>
-
-        <!-- Cloudflare Worker + GitHub + Obsidian -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-semibold text-white">2. Free GitHub Webhook Bridge</h2>
-              <p class="text-xs text-slate-400">Cloudflare Worker (Free) &rarr; appends to <code class="text-slate-200">trades.json</code> in GitHub</p>
-            </div>
-            <button id="copyWorkerBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
-              Copy Worker JS
-            </button>
-          </div>
-          <pre id="workerCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-72">export default {
-  async fetch(request, env) {
-    if (request.method !== "POST") return new Response("OK", { status: 200 });
-    const trade = await request.json();
-    const url = `https://api.github.com/repos/${env.GH_OWNER}/${env.GH_REPO}/contents/trades.json`;
-    const headers = {
-      Authorization: `Bearer ${env.GH_TOKEN}`,
-      "User-Agent": "topstep-mnq-logger",
-      Accept: "application/vnd.github+json"
-    };
-    const res = await fetch(url, { headers });
-    let list = [], sha = undefined;
-    if (res.ok) {
-      const data = await res.json();
-      sha = data.sha;
-      list = JSON.parse(atob(data.content));
-    }
-    list.push({ id: "tv-" + Date.now(), fees: 2.6, goodTrade: true, ...trade });
-    const body = JSON.stringify({
-      message: `Log MNQ trade ${trade.date || ""}`,
-      content: btoa(JSON.stringify(list, null, 2)),
-      sha
-    });
-    await fetch(url, { method: "PUT", headers, body });
-    return new Response("Logged", { status: 200 });
-  }
-};</pre>
-        </section>
-      </div>
-    </div>
   </div>
 
   <script>
     const MNQ_DOLLAR_PER_POINT = 2.0;
-    const STORAGE_KEY = 'topstep_mnq_logger_v2';
+    const STORAGE_KEY = 'topstep_mnq_logger_v3';
+    const MODELS = ['OTE', 'ICT', 'Mean Reversion', 'Other'];
 
     const ACCOUNTS = {
-      '50k_std':   { label: '$50K Standard ($50+$150)', startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 200, maxMicros: 50 },
-      '50k_noact': { label: '$50K No-Act ($85)',       startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 85,  maxMicros: 50 },
-      '50k_xfa':   { label: '$50K XFA',                startBalance: 0,     mll: 2000, target: null, consistencyCap: 0.40, isXfa: true,  isStatic: false, lockAt: 0,     fee: 200, maxMicros: 50 },
-      'labs':      { label: '$5K Topstep Labs ($79)',  startBalance: 5000,  mll: 300,  target: 600,  consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 4700,  fee: 79,  maxMicros: 20 },
-      'general':   { label: '$1.5K General ($99)',     startBalance: 1500,  mll: 500,  target: 1500, consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 1000,  fee: 99,  maxMicros: 20 }
+      '50k_std':   { label: '$50K Standard ($50+$150)', startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 200 },
+      '50k_noact': { label: '$50K No-Act ($85)',       startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 85 },
+      '50k_xfa':   { label: '$50K XFA',                startBalance: 0,     mll: 2000, target: null, consistencyCap: 0.40, isXfa: true,  isStatic: false, lockAt: 0,     fee: 200 },
+      'labs':      { label: '$5K Topstep Labs ($79)',  startBalance: 5000,  mll: 300,  target: 600,  consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 4700,  fee: 79 },
+      'general':   { label: '$1.5K General ($99)',     startBalance: 1500,  mll: 500,  target: 1500, consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 1000,  fee: 99 }
     };
 
+    // ---------- date helpers ----------
+    const pad = n => String(n).padStart(2, '0');
+    const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const todayStr = () => ymd(new Date());
+    const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+    const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+
+    function to24(h, ampm) {
+      h = parseInt(h, 10);
+      if (!ampm) return h;
+      ampm = ampm.toLowerCase();
+      if (ampm === 'pm' && h < 12) return h + 12;
+      if (ampm === 'am' && h === 12) return 0;
+      return h;
+    }
+
+    // Accepts 2026-12-09 01:29:02, 12/09/2026 01:29:02 AM, December 9 2026 @ 1:29:02 am, with or without a time.
+    function parseDateTime(s) {
+      if (!s) return null;
+      s = String(s).trim();
+      let m, date = null, time = null;
+      if ((m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) date = `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+      else if ((m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/))) date = `${m[3]}-${pad(m[1])}-${pad(m[2])}`;
+      else if ((m = s.match(/([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})/))) {
+        const mi = MONTHS.findIndex(x => x.startsWith(m[1].toLowerCase().slice(0, 3)));
+        if (mi >= 0) date = `${m[3]}-${pad(mi + 1)}-${pad(m[2])}`;
+      }
+      const t = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?(?:\.\d+)?\s*(am|pm)?/i);
+      if (t && date) time = `${pad(to24(t[1], t[3]))}:${t[2]}`;
+      return date ? { date, time } : null;
+    }
+
+    // ---------- state ----------
     const DEMO_TRADES = [
-      { id: 'demo-1', date: '2026-12-08', time: '09:34', dir: 'Long',  contracts: 2, entry: 21420.00, sl: 21395.00, exit: 21470.00, fees: 2.60, model: 'OTE', goodTrade: true,  notes: '9:30 NY open sweep + 0.62 OTE rejection' },
-      { id: 'demo-2', date: '2026-12-10', time: '09:42', dir: 'Short', contracts: 2, entry: 21580.00, sl: 21605.00, exit: 21555.00, fees: 2.60, model: 'ICT', goodTrade: true,  notes: 'ES/NQ SMT + bearish IFVG retest' },
-      { id: 'demo-3', date: '2026-12-11', time: '10:55', dir: 'Long',  contracts: 3, entry: 21510.00, sl: 21490.00, exit: 21490.00, fees: 3.90, model: 'Mean Reversion', goodTrade: false, notes: 'Entered early before BOS confirmation' }
+      { id: 'demo-1', date: '2026-12-08', time: '09:34', dir: 'Long',  contracts: 2, pnl: 100, fees: 2.44, risk: 100, model: 'OTE', goodTrade: true,  notes: 'NY open sweep + 0.62 OTE' },
+      { id: 'demo-2', date: '2026-12-10', time: '09:42', dir: 'Short', contracts: 2, pnl: 100, fees: 2.44, risk: 100, model: 'ICT', goodTrade: true,  notes: 'ES/NQ SMT + IFVG retest' },
+      { id: 'demo-3', date: '2026-12-11', time: '10:55', dir: 'Long',  contracts: 3, pnl: -120, fees: 3.66, risk: 120, model: 'Mean Reversion', goodTrade: false, notes: 'Entered before BOS' }
     ];
 
+    const now = new Date();
     let state = {
       accountKey: '50k_noact',
       trades: [],
       isDemo: false,
-      calYear: 2026,
-      calMonth: 11,
+      calYear: now.getFullYear(),
+      calMonth: now.getMonth(),
       selectedDate: null,
-      direction: 'Long',
       activeTab: 'journal'
     };
+    let form = { date: todayStr(), dir: 'Long', result: 'win', unit: 'usd', model: 'OTE', good: true, feePer: 1.22 };
+
+    // Converts trades saved by older versions (prices + rawPnl + fake 20-pt stop) to the current shape.
+    function migrateTrade(t) {
+      const x = { ...t };
+      x.fees = typeof x.fees === 'number' ? Math.abs(x.fees) : 0;
+      if (typeof x.pnl !== 'number') {
+        if (typeof x.rawPnl === 'number') x.pnl = x.rawPnl;
+        else if (isFinite(x.entry) && isFinite(x.exit)) x.pnl = (x.dir === 'Short' ? x.entry - x.exit : x.exit - x.entry) * MNQ_DOLLAR_PER_POINT * x.contracts;
+        else x.pnl = 0;
+      }
+      if (typeof x.risk !== 'number' && isFinite(x.sl) && isFinite(x.entry) && x.sl !== x.entry && !String(x.id).startsWith('csv-')) {
+        x.risk = Math.abs(x.entry - x.sl) * MNQ_DOLLAR_PER_POINT * x.contracts;
+      }
+      if (String(x.id).startsWith('csv-')) delete x.sl;   // old importer invented a 20-pt stop
+      delete x.rawPnl;
+      return x;
+    }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('topstep_mnq_logger_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('topstep_mnq_logger_v2') || localStorage.getItem('topstep_mnq_logger_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.trades)) {
-            state.trades = parsed.trades.map(t => ({ ...t, fees: typeof t.fees === 'number' ? t.fees : 0 }));
+            state.trades = parsed.trades.map(migrateTrade);
             state.accountKey = ACCOUNTS[parsed.accountKey] ? parsed.accountKey : '50k_noact';
             state.isDemo = Boolean(parsed.isDemo);
+            if (parsed.form) form = { ...form, ...parsed.form, date: todayStr() };
             return;
           }
         }
@@ -557,23 +468,23 @@ if fireAlert and barstate.islast
 
     function saveState() {
       try {
+        const { model, unit, feePer } = form;
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          accountKey: state.accountKey,
-          trades: state.trades,
-          isDemo: state.isDemo
+          accountKey: state.accountKey, trades: state.trades, isDemo: state.isDemo,
+          form: { model, unit, feePer, contracts: $('tradeContracts').value, risk: $('tradeRisk').value }
         }));
       } catch (e) {}
     }
 
+    const $ = id => document.getElementById(id);
+
+    // ---------- stats ----------
     function calcTradeStats(t) {
-      const pts = t.dir === 'Long' ? (t.exit - t.entry) : (t.entry - t.exit);
-      const riskPts = t.sl && t.sl !== t.entry ? Math.abs(t.entry - t.sl) : 20;
-      const grossPnl = typeof t.rawPnl === 'number' ? t.rawPnl : (pts * MNQ_DOLLAR_PER_POINT * t.contracts);
-      const fees = typeof t.fees === 'number' ? t.fees : 0;
-      const pnl = grossPnl - fees;
-      const riskDollars = riskPts * MNQ_DOLLAR_PER_POINT * t.contracts;
-      const rr = riskDollars > 0 ? (pnl / riskDollars) : 0;
-      return { pts, pnl, grossPnl, riskDollars, riskPts, rr };
+      const pnl = (t.pnl || 0) - (t.fees || 0);
+      const risk = typeof t.risk === 'number' && t.risk > 0 ? t.risk : null;
+      const rr = risk ? pnl / risk : null;
+      const pts = isFinite(t.entry) && isFinite(t.exit) ? (t.dir === 'Short' ? t.entry - t.exit : t.exit - t.entry) : null;
+      return { pnl, gross: t.pnl || 0, risk, rr, pts };
     }
 
     function fmtMoney(val, showSign = false) {
@@ -582,9 +493,11 @@ if fireAlert and barstate.islast
       if (showSign && val > 0) return `+$${abs}`;
       return `$${abs}`;
     }
+    const fmtR = r => r === null ? '—' : `${r.toFixed(2)}R`;
+    const fmtPx = v => isFinite(v) && v !== null && v !== '' ? Number(v).toFixed(2) : '—';
 
     function getSessionWindow(timeStr) {
-      if (!timeStr) return 'Other';
+      if (!timeStr) return 'Overnight / Pre-Mkt';
       const [hh, mm] = timeStr.split(':').map(Number);
       const mins = hh * 60 + mm;
       if (mins >= 570 && mins < 630) return '09:30–10:30 NY Open';
@@ -598,7 +511,6 @@ if fireAlert and barstate.islast
       const acct = ACCOUNTS[state.accountKey];
       const byDay = {};
       let netPnl = 0;
-
       state.trades.forEach(t => {
         const { pnl } = calcTradeStats(t);
         netPnl += pnl;
@@ -607,1069 +519,763 @@ if fireAlert and barstate.islast
         byDay[t.date].count += 1;
         if (!t.goodTrade) byDay[t.date].allGood = false;
       });
-
       const sortedDays = Object.keys(byDay).sort();
-      let runningBal = acct.startBalance;
-      let highestEod = acct.startBalance;
-      let bestDayPnl = 0;
-      let winningDays150 = 0;
-
+      let runningBal = acct.startBalance, highestEod = acct.startBalance, bestDayPnl = 0, winningDays150 = 0;
       sortedDays.forEach(d => {
         runningBal += byDay[d].pnl;
         if (runningBal > highestEod) highestEod = runningBal;
         if (byDay[d].pnl > bestDayPnl) bestDayPnl = byDay[d].pnl;
         if (byDay[d].pnl >= 150) winningDays150 += 1;
       });
-
-      const mllFloor = acct.isStatic
-        ? (acct.startBalance - acct.mll)
-        : Math.min(acct.lockAt, highestEod - acct.mll);
+      const mllFloor = acct.isStatic ? (acct.startBalance - acct.mll) : Math.min(acct.lockAt, highestEod - acct.mll);
       const mllBuffer = runningBal - mllFloor;
       const consistencyPct = netPnl > 0 ? (bestDayPnl / netPnl) * 100 : 0;
-
       return { acct, byDay, netPnl, runningBal, mllFloor, mllBuffer, bestDayPnl, consistencyPct, winningDays150 };
     }
 
-    function updateLivePreview() {
-      const contracts = parseFloat(document.getElementById('tradeContracts').value) || 0;
-      const entry = parseFloat(document.getElementById('entryPrice').value);
-      const sl = parseFloat(document.getElementById('stopPrice').value);
-      const exit = parseFloat(document.getElementById('exitPrice').value);
-      const fees = parseFloat(document.getElementById('tradeFees').value) || 0;
-      const badge = document.getElementById('liveRrBadge');
+    // ---------- quick form ----------
+    function formGross() {
+      const amt = parseFloat($('resultAmount').value);
+      const qty = parseInt($('tradeContracts').value, 10) || 0;
+      if (form.result === 'be') return 0;
+      if (isNaN(amt)) {
+        const e = parseFloat($('entryPrice').value), x = parseFloat($('exitPrice').value);
+        if (!isNaN(e) && !isNaN(x) && qty > 0) return (form.dir === 'Short' ? e - x : x - e) * MNQ_DOLLAR_PER_POINT * qty;
+        return null;
+      }
+      const usd = form.unit === 'pts' ? amt * MNQ_DOLLAR_PER_POINT * qty : amt;
+      return form.result === 'loss' ? -Math.abs(usd) : Math.abs(usd);
+    }
 
-      if (!isNaN(entry) && !isNaN(sl) && !isNaN(exit) && contracts > 0) {
-        const { pnl, rr } = calcTradeStats({ dir: state.direction, contracts, entry, sl, exit, fees });
-        badge.textContent = `Est. Net: ${fmtMoney(pnl, true)} · ${rr.toFixed(2)}R`;
-        badge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg tabular-nums ${
-          pnl >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
-        }`;
-      } else {
-        badge.textContent = 'Est. P&L: $0.00 · 0.00R';
+    function formRisk() {
+      const r = parseFloat($('tradeRisk').value);
+      if (!isNaN(r) && r > 0) return r;
+      const e = parseFloat($('entryPrice').value), s = parseFloat($('stopPrice').value), qty = parseInt($('tradeContracts').value, 10) || 0;
+      if (!isNaN(e) && !isNaN(s) && e !== s && qty > 0) return Math.abs(e - s) * MNQ_DOLLAR_PER_POINT * qty;
+      return null;
+    }
+
+    function syncFees() {
+      if (!$('feesAuto').checked) return;
+      const qty = parseInt($('tradeContracts').value, 10) || 0;
+      $('tradeFees').value = (qty * form.feePer).toFixed(2);
+    }
+
+    function updateLivePreview() {
+      const gross = formGross();
+      const fees = parseFloat($('tradeFees').value) || 0;
+      const badge = $('liveRrBadge');
+      if (gross === null) {
+        badge.textContent = 'Net: —';
         badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums';
+        return;
+      }
+      const net = gross - fees, risk = formRisk();
+      badge.textContent = `Net: ${fmtMoney(net, true)}${risk ? ' · ' + (net / risk).toFixed(2) + 'R' : ''}`;
+      badge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg tabular-nums ${net >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`;
+    }
+
+    function setLogDate(d) {
+      form.date = d;
+      $('tradeDate').value = d;
+      renderDayChips();
+    }
+
+    function renderDayChips() {
+      const box = $('dayChips');
+      const days = [];
+      const d = new Date();
+      while (days.length < 8) {
+        if (d.getDay() !== 0 && d.getDay() !== 6) days.push(new Date(d));
+        d.setDate(d.getDate() - 1);
+      }
+      const today = todayStr();
+      box.innerHTML = days.map(x => {
+        const s = ymd(x);
+        const label = s === today ? 'Today' : x.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+        return `<button type="button" class="chip ${form.date === s ? 'on-sky' : ''}" data-day="${s}">${label}</button>`;
+      }).join('');
+      if (!days.some(x => ymd(x) === form.date)) {
+        box.insertAdjacentHTML('beforeend', `<span class="chip on-sky">${form.date}</span>`);
       }
     }
 
-    function setDirection(dir) {
-      state.direction = dir;
-      const longBtn = document.getElementById('dirLongBtn');
-      const shortBtn = document.getElementById('dirShortBtn');
-      if (dir === 'Long') {
-        longBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
-        shortBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
-      } else {
-        shortBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 transition';
-        longBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
-      }
+    function paintChips() {
+      $('dirLongBtn').className = 'chip flex-1 ' + (form.dir === 'Long' ? 'on' : '');
+      $('dirShortBtn').className = 'chip flex-1 ' + (form.dir === 'Short' ? 'on-red' : '');
+      $('resWinBtn').className = 'chip flex-1 ' + (form.result === 'win' ? 'on' : '');
+      $('resLossBtn').className = 'chip flex-1 ' + (form.result === 'loss' ? 'on-red' : '');
+      $('resBeBtn').className = 'chip flex-1 ' + (form.result === 'be' ? 'on-sky' : '');
+      $('unitUsdBtn').className = 'chip ' + (form.unit === 'usd' ? 'on-sky' : '');
+      $('unitPtsBtn').className = 'chip ' + (form.unit === 'pts' ? 'on-sky' : '');
+      $('resultAmount').disabled = form.result === 'be';
+      $('resultAmount').placeholder = form.result === 'be' ? '0' : (form.unit === 'pts' ? 'Points' : 'Dollars');
+      const qty = $('tradeContracts').value;
+      document.querySelectorAll('#qtyChips [data-qty]').forEach(b => b.className = 'chip ' + (b.dataset.qty === qty ? 'on-sky' : ''));
+      const risk = $('tradeRisk').value;
+      document.querySelectorAll('#riskChips [data-risk]').forEach(b => b.className = 'chip ' + (b.dataset.risk === risk ? 'on-sky' : ''));
+      document.querySelectorAll('#modelChips [data-model]').forEach(b => b.className = 'chip ' + (b.dataset.model === form.model ? 'on-sky' : ''));
+      $('goodTradeBtn').className = 'chip flex-1 ' + (form.good ? 'on' : 'on-red');
+      $('goodTradeBtn').textContent = form.good ? '✓ Followed rules' : '✗ Rule break';
       updateLivePreview();
     }
 
-
+    // ---------- rule audit / banner ----------
     function isPrimeWindow(timeStr) {
       if (!timeStr) return false;
       const [hh, mm] = timeStr.split(':').map(Number);
       const mins = hh * 60 + mm;
-      const morning = mins >= 510 && mins <= 660;   // 08:30 - 11:00 ET
-      const evening = mins >= 1080 && mins <= 1290; // 18:00 - 21:30 ET
-      return morning || evening;
+      return (mins >= 510 && mins <= 660) || (mins >= 1080 && mins <= 1290);
     }
 
     function auditTradeRules(t, prevTrade) {
       const flags = [];
-      const stats = calcTradeStats(t);
-      if (!t.sl || t.sl === t.entry) flags.push('No SL');
-      if (!isPrimeWindow(t.time)) flags.push('Outside Window');
-      if (Math.abs(stats.pts) < 10 && Math.abs(stats.rr) < 0.8 && !(t.notes || '').toLowerCase().includes('tp')) {
-        flags.push('Mini Scalp');
-      }
-      if (prevTrade) {
-        const prevStats = calcTradeStats(prevTrade);
-        if (prevTrade.date === t.date && prevStats.pnl < 0 && t.contracts >= prevTrade.contracts * 2) {
-          flags.push('Revenge Size');
-        }
-      }
+      const s = calcTradeStats(t);
+      if (!s.risk) flags.push('No Risk Set');
+      if (t.time && !isPrimeWindow(t.time)) flags.push('Outside Window');
+      if (s.pts !== null && Math.abs(s.pts) < 10 && (s.rr === null || Math.abs(s.rr) < 0.8)) flags.push('Mini Scalp');
+      if (prevTrade && prevTrade.date === t.date && calcTradeStats(prevTrade).pnl < 0 && t.contracts >= prevTrade.contracts * 2) flags.push('Revenge Size');
       return flags;
     }
 
     function renderGuardrailBanner(m) {
-      const targetDate = state.selectedDate || '2026-12-13';
+      const targetDate = state.selectedDate || todayStr();
       const dayInfo = m.byDay[targetDate] || { pnl: 0, count: 0 };
-      const banner = document.getElementById('ruleGuardrailBanner');
-      const dot = document.getElementById('guardrailDot');
-      const title = document.getElementById('guardrailTitle');
-      const sub = document.getElementById('guardrailSub');
-      const statsEl = document.getElementById('guardrailStats');
-
+      const banner = $('ruleGuardrailBanner'), dot = $('guardrailDot');
       let status = 'ok';
       let msg = `Session (${targetDate}): Active & Within Rules`;
-      let detail = 'Prime Windows: 08:30–11:00 ET & 18:00–21:30 ET · Full trades with SL · No revenge sizing';
-
+      let detail = 'Prime Windows: 08:30–11:00 ET & 18:00–21:30 ET · Set a stop on every trade · No revenge sizing';
       if (dayInfo.pnl <= -500 && m.mllBuffer < 1500) {
-        status = 'stop';
-        msg = `STOP FOR THE DAY (${targetDate}): Down ${fmtMoney(dayInfo.pnl)} & DD Buffer < $1,500`;
+        status = 'stop'; msg = `STOP FOR THE DAY (${targetDate}): Down ${fmtMoney(dayInfo.pnl)} & DD Buffer < $1,500`;
         detail = 'Protect your remaining drawdown. Lock platform until next session.';
       } else if (dayInfo.pnl >= 1000) {
-        status = 'lock';
-        msg = `PROFIT LOCK (${targetDate}): Up ${fmtMoney(dayInfo.pnl, true)} (+$1,000–$1,500 Goal)`;
+        status = 'lock'; msg = `PROFIT LOCK (${targetDate}): Up ${fmtMoney(dayInfo.pnl, true)}`;
         detail = 'Consider stopping for the day to protect Consistency % and gains.';
       } else if (m.mllBuffer < 1000) {
-        status = 'warn';
-        msg = `LOW BUFFER WARNING: Only ${fmtMoney(m.mllBuffer)} left to MLL`;
+        status = 'warn'; msg = `LOW BUFFER WARNING: Only ${fmtMoney(m.mllBuffer)} left to MLL`;
         detail = 'Size down to 1–2 MNQ and stop immediately if down -$500.';
       }
-
-      if (status === 'stop') {
-        banner.className = 'bg-rose-950/40 border border-rose-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
-        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
-      } else if (status === 'lock') {
-        banner.className = 'bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
-        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-      } else if (status === 'warn') {
-        banner.className = 'bg-amber-950/40 border border-amber-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:flex-row md:items-center md:justify-between gap-3';
-        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-      } else {
-        banner.className = 'bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
-        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-      }
-
-      title.textContent = msg;
-      sub.textContent = detail;
-      statsEl.innerHTML = `
-        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Day P&amp;L: ${fmtMoney(dayInfo.pnl, true)}</span>
-        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">DD Buffer: ${fmtMoney(m.mllBuffer)}</span>
-      `;
+      const styles = {
+        stop: ['bg-rose-950/40 border-rose-500/50', 'bg-rose-400'],
+        lock: ['bg-emerald-950/40 border-emerald-500/50', 'bg-emerald-400'],
+        warn: ['bg-amber-950/40 border-amber-500/50', 'bg-amber-400'],
+        ok:   ['bg-slate-900/90 border-slate-800', 'bg-emerald-400']
+      }[status];
+      banner.className = `${styles[0]} border rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3`;
+      dot.className = `mt-1 w-2.5 h-2.5 rounded-full ${styles[1]} shrink-0`;
+      $('guardrailTitle').textContent = msg;
+      $('guardrailSub').textContent = detail;
+      $('guardrailStats').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Day P&amp;L: ${fmtMoney(dayInfo.pnl, true)} · ${dayInfo.count} tr</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">DD Buffer: ${fmtMoney(m.mllBuffer)}</span>`;
     }
 
-
+    // ---------- charts / metrics ----------
     let equityChartInstance = null;
-
     function renderEquityChart(m) {
-      const canvas = document.getElementById('equityChart');
+      const canvas = $('equityChart');
       if (!canvas || typeof Chart === 'undefined') return;
-
       const sortedDays = Object.keys(m.byDay).sort();
-      const labels = ['Start'];
-      const balData = [m.acct.startBalance];
-      const floorData = [m.acct.isStatic ? (m.acct.startBalance - m.acct.mll) : (m.acct.startBalance - m.acct.mll)];
-
-      let bal = m.acct.startBalance;
-      let high = m.acct.startBalance;
+      const labels = ['Start'], balData = [m.acct.startBalance], floorData = [m.acct.startBalance - m.acct.mll];
+      let bal = m.acct.startBalance, high = m.acct.startBalance;
       sortedDays.forEach(d => {
         bal += m.byDay[d].pnl;
         if (bal > high) high = bal;
         const fl = m.acct.isStatic ? (m.acct.startBalance - m.acct.mll) : Math.min(m.acct.lockAt, high - m.acct.mll);
-        labels.push(d.slice(5));
-        balData.push(Number(bal.toFixed(2)));
-        floorData.push(Number(fl.toFixed(2)));
+        labels.push(d.slice(5)); balData.push(Number(bal.toFixed(2))); floorData.push(Number(fl.toFixed(2)));
       });
-
       if (equityChartInstance) equityChartInstance.destroy();
       equityChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Account Balance',
-              data: balData,
-              borderColor: '#34d399',
-              backgroundColor: 'rgba(52, 211, 153, 0.12)',
-              fill: true,
-              tension: 0.25,
-              pointRadius: 3
-            },
-            {
-              label: 'Drawdown Floor (MLL)',
-              data: floorData,
-              borderColor: '#fb7185',
-              borderDash: [5, 5],
-              fill: false,
-              tension: 0.1,
-              pointRadius: 2
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
-          },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } }
-          }
-        }
+        data: { labels, datasets: [
+          { label: 'Account Balance', data: balData, borderColor: '#34d399', backgroundColor: 'rgba(52, 211, 153, 0.12)', fill: true, tension: 0.25, pointRadius: 3 },
+          { label: 'Drawdown Floor (MLL)', data: floorData, borderColor: '#fb7185', borderDash: [5, 5], fill: false, tension: 0.1, pointRadius: 2 }
+        ] },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } } } }
       });
     }
 
-    async function syncFromGithubUrl(silent = false) {
-      const url = document.getElementById('githubSyncUrl').value.trim();
-      const status = document.getElementById('githubSyncStatus');
-      if (!url) return;
-      try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const arr = await res.json();
-        if (!Array.isArray(arr)) throw new Error('Expected JSON array');
-        state.trades = arr;
-        state.isDemo = false;
-        saveState();
-        render();
-        if (!silent) {
-          status.textContent = `Synced ${arr.length} trade${arr.length === 1 ? '' : 's'} from GitHub!`;
-          status.className = 'text-xs rounded-xl px-3 py-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
-          status.classList.remove('hidden');
-        }
-      } catch (err) {
-        if (!silent) {
-          status.textContent = 'Could not fetch trades.json. Make sure it is a public raw.githubusercontent.com URL or valid JSON array.';
-          status.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-300';
-          status.classList.remove('hidden');
-        }
-      }
-    }
-
     function renderMetrics(m) {
-      document.getElementById('demoBadge').classList.toggle('hidden', !state.isDemo);
-      document.getElementById('accountSelect').value = state.accountKey;
-
-      const netEl = document.getElementById('metricNetPnl');
+      $('demoBadge').classList.toggle('hidden', !state.isDemo);
+      $('accountSelect').value = state.accountKey;
+      const netEl = $('metricNetPnl');
       netEl.textContent = fmtMoney(m.netPnl, true);
       netEl.className = `text-2xl font-bold tabular-nums mt-1 ${m.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('metricBalance').textContent = `Balance: ${fmtMoney(m.runningBal)} · Net ROI: ${fmtMoney(m.netPnl - m.acct.fee, true)}`;
-      document.getElementById('metricRoiBadge').textContent = `Fee: $${m.acct.fee}`;
-
-      document.getElementById('metricMllTitle').textContent = m.acct.isStatic ? 'Static DD Buffer' : 'MLL Buffer (EOD)';
-      const bufEl = document.getElementById('metricMllBuffer');
+      $('metricBalance').textContent = `Balance: ${fmtMoney(m.runningBal)} · Net ROI: ${fmtMoney(m.netPnl - m.acct.fee, true)}`;
+      $('metricRoiBadge').textContent = `Fee: $${m.acct.fee}`;
+      $('metricMllTitle').textContent = m.acct.isStatic ? 'Static DD Buffer' : 'MLL Buffer (EOD)';
+      const bufEl = $('metricMllBuffer');
       bufEl.textContent = fmtMoney(m.mllBuffer);
       bufEl.className = `text-2xl font-bold tabular-nums mt-1 ${m.mllBuffer > 0 ? 'text-white' : 'text-rose-400'}`;
-      document.getElementById('metricMllLevel').textContent = `Floor: ${fmtMoney(m.mllFloor)}`;
-
-      const mllBadge = document.getElementById('metricMllStatus');
-      if (m.mllBuffer <= 0) {
-        mllBadge.textContent = 'Breached';
-        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
-      } else if (m.mllBuffer < m.acct.mll * 0.35) {
-        mllBadge.textContent = 'Caution';
-        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
-      } else {
-        mllBadge.textContent = 'Safe';
-        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400';
-      }
-
-      const targetLabel = document.getElementById('metricTargetLabel');
-      const targetVal = document.getElementById('metricTargetVal');
-      const targetPct = document.getElementById('metricTargetPct');
-      const targetBar = document.getElementById('metricTargetBar');
+      $('metricMllLevel').textContent = `Floor: ${fmtMoney(m.mllFloor)}`;
+      const mllBadge = $('metricMllStatus');
+      if (m.mllBuffer <= 0) { mllBadge.textContent = 'Breached'; mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300'; }
+      else if (m.mllBuffer < m.acct.mll * 0.35) { mllBadge.textContent = 'Caution'; mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300'; }
+      else { mllBadge.textContent = 'Safe'; mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400'; }
 
       if (!m.acct.isXfa) {
-        const effTarget = (m.acct.consistencyCap && m.bestDayPnl > m.acct.target * m.acct.consistencyCap)
-          ? Math.ceil(m.bestDayPnl / m.acct.consistencyCap)
-          : m.acct.target;
+        const effTarget = (m.acct.consistencyCap && m.bestDayPnl > m.acct.target * m.acct.consistencyCap) ? Math.ceil(m.bestDayPnl / m.acct.consistencyCap) : m.acct.target;
         const pct = Math.max(0, Math.min(100, (m.netPnl / effTarget) * 100));
-        targetLabel.textContent = 'Profit Target';
-        targetVal.textContent = `${fmtMoney(m.netPnl)} / ${fmtMoney(effTarget)}`;
-        targetPct.textContent = `${pct.toFixed(0)}%`;
-        targetBar.style.width = `${pct}%`;
+        $('metricTargetLabel').textContent = 'Profit Target';
+        $('metricTargetVal').textContent = `${fmtMoney(m.netPnl)} / ${fmtMoney(effTarget)}`;
+        $('metricTargetPct').textContent = `${pct.toFixed(0)}%`;
+        $('metricTargetBar').style.width = `${pct}%`;
       } else {
         const pct = Math.min(100, (m.winningDays150 / 5) * 100);
-        targetLabel.textContent = 'XFA Payout Days ($150+)';
-        targetVal.textContent = `${m.winningDays150} / 5 days`;
-        targetPct.textContent = `${pct.toFixed(0)}%`;
-        targetBar.style.width = `${pct}%`;
+        $('metricTargetLabel').textContent = 'XFA Payout Days ($150+)';
+        $('metricTargetVal').textContent = `${m.winningDays150} / 5 days`;
+        $('metricTargetPct').textContent = `${pct.toFixed(0)}%`;
+        $('metricTargetBar').style.width = `${pct}%`;
       }
-
-      const consEl = document.getElementById('metricConsistencyVal');
+      const consEl = $('metricConsistencyVal');
+      $('metricConsistencySub').textContent = `Best Day: ${fmtMoney(m.bestDayPnl)}`;
       if (m.acct.consistencyCap === null) {
-        document.getElementById('metricConsistencyLimit').textContent = 'No Rule';
+        $('metricConsistencyLimit').textContent = 'No Rule';
         consEl.textContent = 'N/A';
         consEl.className = 'text-2xl font-bold tabular-nums mt-1 text-emerald-400';
-        document.getElementById('metricConsistencySub').textContent = `Best Day: ${fmtMoney(m.bestDayPnl)}`;
       } else {
         const limitPct = Math.round(m.acct.consistencyCap * 100);
-        document.getElementById('metricConsistencyLimit').textContent = `Max ${limitPct}%`;
+        $('metricConsistencyLimit').textContent = `Max ${limitPct}%`;
         consEl.textContent = `${m.consistencyPct.toFixed(1)}%`;
-        consEl.className = `text-2xl font-bold tabular-nums mt-1 ${
-          m.consistencyPct > limitPct ? 'text-amber-400' : 'text-white'
-        }`;
-        document.getElementById('metricConsistencySub').textContent = `Best Day: ${fmtMoney(m.bestDayPnl)}`;
+        consEl.className = `text-2xl font-bold tabular-nums mt-1 ${m.consistencyPct > limitPct ? 'text-amber-400' : 'text-white'}`;
       }
     }
 
+    // ---------- calendar ----------
     function renderDayInspector(m) {
-      const box = document.getElementById('dayInspector');
-      const title = document.getElementById('dayInspectorTitle');
-      const sub = document.getElementById('dayInspectorSub');
-      const list = document.getElementById('dayInspectorList');
-
-      if (!state.selectedDate) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      const dayTrades = state.trades
-        .filter(t => t.date === state.selectedDate)
-        .sort((a, b) => a.time.localeCompare(b.time));
+      const box = $('dayInspector');
+      if (!state.selectedDate) { box.classList.add('hidden'); return; }
+      const dayTrades = state.trades.filter(t => t.date === state.selectedDate).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const dayInfo = m.byDay[state.selectedDate];
-
       box.classList.remove('hidden');
-      title.textContent = state.selectedDate;
-      sub.textContent = dayInfo
-        ? `${dayInfo.count} trade${dayInfo.count > 1 ? 's' : ''} · Net ${fmtMoney(dayInfo.pnl, true)}`
-        : 'No trades logged';
-
-      if (dayTrades.length === 0) {
-        list.innerHTML = '<div class="text-xs text-slate-500 py-2">No trades on this date.</div>';
-        return;
-      }
-
-      list.innerHTML = dayTrades.map(t => {
+      $('dayInspectorTitle').textContent = state.selectedDate;
+      $('dayInspectorSub').textContent = dayInfo ? `${dayInfo.count} trade${dayInfo.count > 1 ? 's' : ''} · Net ${fmtMoney(dayInfo.pnl, true)}` : 'No trades yet · log one on the left';
+      if (dayTrades.length === 0) { $('dayInspectorList').innerHTML = ''; return; }
+      $('dayInspectorList').innerHTML = dayTrades.map(t => {
         const { pnl, rr } = calcTradeStats(t);
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <span class="font-mono-num text-slate-400">${t.time}</span>
+              <span class="font-mono-num text-slate-400">${t.time || '--:--'}</span>
               <span class="font-semibold px-1.5 py-0.5 rounded ${t.dir === 'Long' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${t.dir} ${t.contracts}</span>
               <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">${t.model}</span>
-              <span class="font-mono-num text-slate-400">${t.entry.toFixed(2)} &rarr; ${t.exit.toFixed(2)}</span>
             </div>
             <div class="flex items-center gap-3 font-mono-num">
-              <span class="${rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rr.toFixed(2)}R</span>
+              <span class="${rr === null ? 'text-slate-500' : rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtR(rr)}</span>
               <span class="font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(pnl, true)}</span>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
 
     function renderCalendar(m) {
       const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-      document.getElementById('calendarMonthLabel').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
-
+      $('calendarMonthLabel').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
       const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
       const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
-      const grid = document.getElementById('calendarGrid');
+      const grid = $('calendarGrid');
       grid.innerHTML = '';
-
-      let monthPnl = 0;
-      let activeDays = 0;
-      let weekPnl = 0;
-      let weekTrades = 0;
-      let weekNum = 1;
-      let colIdx = 0;
+      let monthPnl = 0, activeDays = 0, weekPnl = 0, weekTrades = 0, weekNum = 1, colIdx = 0;
+      const today = todayStr();
 
       const appendWeekCell = () => {
         const wCell = document.createElement('div');
         const hasTrades = weekTrades > 0;
-        wCell.className = `rounded-lg border p-1.5 min-h-[62px] flex flex-col justify-between text-right ${
-          !hasTrades
-            ? 'bg-slate-950/60 border-slate-800/50 text-slate-600'
-            : weekPnl >= 0
-              ? 'bg-emerald-500/10 border-emerald-500/40'
-              : 'bg-rose-500/10 border-rose-500/40'
-        }`;
-        wCell.innerHTML = `
-          <div class="text-[10px] font-mono-num uppercase text-sky-400">W${weekNum}</div>
-          ${hasTrades ? `
-            <div>
-              <div class="text-[11px] font-bold font-mono-num ${weekPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(weekPnl, true)}</div>
-              <div class="text-[9px] text-slate-400 font-mono-num">${weekTrades} tr</div>
-            </div>
-          ` : '<div class="text-[10px] text-slate-600 font-mono-num">$0</div>'}
-        `;
+        wCell.className = `rounded-lg border p-1.5 min-h-[62px] flex flex-col justify-between text-right ${!hasTrades ? 'bg-slate-950/60 border-slate-800/50 text-slate-600' : weekPnl >= 0 ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-rose-500/10 border-rose-500/40'}`;
+        wCell.innerHTML = `<div class="text-[10px] font-mono-num uppercase text-sky-400">W${weekNum}</div>${hasTrades ? `<div><div class="text-[11px] font-bold font-mono-num ${weekPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(weekPnl, true)}</div><div class="text-[9px] text-slate-400 font-mono-num">${weekTrades} tr</div></div>` : '<div class="text-[10px] text-slate-600 font-mono-num">$0</div>'}`;
         grid.appendChild(wCell);
-        weekPnl = 0;
-        weekTrades = 0;
-        weekNum += 1;
+        weekPnl = 0; weekTrades = 0; weekNum += 1;
       };
+      const emptyCell = () => { const e = document.createElement('div'); e.className = 'rounded-lg bg-slate-950/40 border border-slate-800/30 min-h-[62px]'; grid.appendChild(e); };
 
-      for (let i = 0; i < firstDay; i++) {
-        const empty = document.createElement('div');
-        empty.className = 'rounded-lg bg-slate-950/40 border border-slate-800/30 min-h-[62px]';
-        grid.appendChild(empty);
-        colIdx += 1;
-      }
-
+      for (let i = 0; i < firstDay; i++) { emptyCell(); colIdx += 1; }
       for (let day = 1; day <= daysInMonth; day++) {
-        const mm = String(state.calMonth + 1).padStart(2, '0');
-        const dd = String(day).padStart(2, '0');
-        const dateStr = `${state.calYear}-${mm}-${dd}`;
+        const dateStr = `${state.calYear}-${pad(state.calMonth + 1)}-${pad(day)}`;
         const info = m.byDay[dateStr];
-        const isSelected = state.selectedDate === dateStr;
-
-        if (info) {
-          monthPnl += info.pnl;
-          activeDays += 1;
-          weekPnl += info.pnl;
-          weekTrades += info.count;
-        }
-
+        if (info) { monthPnl += info.pnl; activeDays += 1; weekPnl += info.pnl; weekTrades += info.count; }
         const cell = document.createElement('button');
         cell.type = 'button';
-        let bgClass = 'bg-slate-900/70 border-slate-800 hover:border-slate-600';
-        if (info) {
-          bgClass = info.pnl >= 0
-            ? 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-400'
-            : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-400';
-        }
-        if (isSelected) bgClass += ' ring-2 ring-sky-400';
-
+        let bgClass = 'bg-slate-900/70 border-slate-800 hover:border-slate-500';
+        if (info) bgClass = info.pnl >= 0 ? 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-400' : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-400';
+        if (state.selectedDate === dateStr) bgClass += ' ring-2 ring-sky-400';
+        else if (form.date === dateStr) bgClass += ' ring-1 ring-sky-400/60';
         cell.className = `rounded-lg border p-1.5 min-h-[62px] flex flex-col justify-between text-left transition cursor-pointer ${bgClass}`;
+        cell.title = 'Click to log trades on this day';
         cell.innerHTML = `
           <div class="flex items-center justify-between w-full">
-            <span class="text-[11px] font-medium text-slate-400 font-mono-num">${day}</span>
+            <span class="text-[11px] font-medium font-mono-num ${dateStr === today ? 'text-sky-300 font-bold' : 'text-slate-400'}">${day}</span>
             ${info ? `<span class="text-[10px]" title="${info.allGood ? 'All trades followed rules' : 'Rule break logged'}">${info.allGood ? '★' : '•'}</span>` : ''}
           </div>
-          ${info ? `
-            <div>
-              <div class="text-[11px] font-bold font-mono-num ${info.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(info.pnl, true)}</div>
-              <div class="text-[9px] text-slate-400 font-mono-num">${info.count} tr</div>
-            </div>
-          ` : '<div class="text-[10px] text-slate-700 font-mono-num">—</div>'}
-        `;
+          ${info ? `<div><div class="text-[11px] font-bold font-mono-num ${info.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(info.pnl, true)}</div><div class="text-[9px] text-slate-400 font-mono-num">${info.count} tr</div></div>` : '<div class="text-[10px] text-slate-700 font-mono-num">+</div>'}`;
         cell.addEventListener('click', () => {
           state.selectedDate = state.selectedDate === dateStr ? null : dateStr;
-          if (state.selectedDate) {
-            document.getElementById('tradeDate').value = state.selectedDate;
-          }
+          setLogDate(dateStr);
           render();
+          $('resultAmount').focus();
         });
         grid.appendChild(cell);
         colIdx += 1;
-
-        if (colIdx === 7) {
-          appendWeekCell();
-          colIdx = 0;
-        }
+        if (colIdx === 7) { appendWeekCell(); colIdx = 0; }
       }
-
-      if (colIdx > 0) {
-        for (let k = colIdx; k < 7; k++) {
-          const empty = document.createElement('div');
-          empty.className = 'rounded-lg bg-slate-950/40 border border-slate-800/30 min-h-[62px]';
-          grid.appendChild(empty);
-        }
-        appendWeekCell();
-      }
-
-      document.getElementById('calendarSummary').textContent =
-        `${activeDays} active day${activeDays === 1 ? '' : 's'} · Month P&L: ${fmtMoney(monthPnl, true)}`;
+      if (colIdx > 0) { for (let k = colIdx; k < 7; k++) emptyCell(); appendWeekCell(); }
+      $('calendarSummary').textContent = `${activeDays} active day${activeDays === 1 ? '' : 's'} · Month P&L: ${fmtMoney(monthPnl, true)} · click a day to log on it`;
       renderDayInspector(m);
     }
 
+    // ---------- table ----------
     function renderTradeTable() {
-      const tbody = document.getElementById('tradeTableBody');
-      const filterLabel = document.getElementById('filterLabel');
-      const showAllBtn = document.getElementById('showAllTradesBtn');
+      const tbody = $('tradeTableBody');
+      const visible = (state.selectedDate ? state.trades.filter(t => t.date === state.selectedDate) : state.trades.slice())
+        .sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+      if (state.selectedDate) { $('filterLabel').textContent = `Showing trades for ${state.selectedDate}`; $('showAllTradesBtn').classList.remove('hidden'); }
+      else { $('filterLabel').textContent = `Showing all ${visible.length} trade${visible.length === 1 ? '' : 's'}`; $('showAllTradesBtn').classList.add('hidden'); }
+      if (visible.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500 text-sm">No trades logged for this selection yet.</td></tr>`; return; }
 
-      const visible = state.selectedDate
-        ? state.trades.filter(t => t.date === state.selectedDate)
-        : state.trades.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-
-      if (state.selectedDate) {
-        filterLabel.textContent = `Showing trades for ${state.selectedDate}`;
-        showAllBtn.classList.remove('hidden');
-      } else {
-        filterLabel.textContent = `Showing all ${visible.length} trade${visible.length === 1 ? '' : 's'}`;
-        showAllBtn.classList.add('hidden');
-      }
-
-      if (visible.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-sm">No trades logged for this selection yet.</td></tr>`;
-        return;
-      }
-
-      const chrono = state.trades.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const chrono = state.trades.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
       tbody.innerHTML = visible.map(t => {
         const idx = chrono.findIndex(x => x.id === t.id);
         const flags = auditTradeRules(t, idx > 0 ? chrono[idx - 1] : null);
-        const { pnl, rr } = calcTradeStats(t);
-        const sideBadge = t.dir === 'Long'
-          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-
+        const { pnl, rr, risk } = calcTradeStats(t);
+        const sideBadge = t.dir === 'Long' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        const models = MODELS.includes(t.model) ? MODELS : MODELS.concat([t.model]);
         return `
           <tr class="hover:bg-slate-800/40 transition">
-            <td class="py-3 pr-3 align-top">
-              <div class="font-medium text-slate-200 tabular-nums">${t.date}</div>
-              <div class="text-xs text-slate-400 tabular-nums">${t.time} ET</div>
-            </td>
-            <td class="py-3 px-3 align-top">
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${sideBadge}">${t.dir} ${t.contracts} MNQ</span>
-            </td>
+            <td class="py-3 pr-3 align-top"><div class="font-medium text-slate-200 tabular-nums">${t.date}</div><div class="text-xs text-slate-400 tabular-nums">${t.time || '--:--'} ET</div></td>
+            <td class="py-3 px-3 align-top"><span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${sideBadge}">${t.dir} ${t.contracts} MNQ</span></td>
             <td class="py-3 px-3 align-top tabular-nums text-xs text-slate-300">
-              <div>${t.entry.toFixed(2)} &rarr; ${t.exit.toFixed(2)}</div>
-              <div class="text-slate-500">SL: ${t.sl ? t.sl.toFixed(2) : '—'} · Fee: $${(t.fees || 0).toFixed(2)}</div>
+              <div>${fmtPx(t.entry)} &rarr; ${fmtPx(t.exit)}</div>
+              <div class="text-slate-500">${isFinite(t.sl) ? 'SL ' + Number(t.sl).toFixed(2) + ' · ' : ''}Fee $${(t.fees || 0).toFixed(2)}</div>
             </td>
             <td class="py-3 px-3 align-top">
               <select data-model-id="${t.id}" class="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-2 py-1">
-                <option value="OTE" ${t.model === 'OTE' ? 'selected' : ''}>OTE</option>
-                <option value="ICT" ${t.model === 'ICT' ? 'selected' : ''}>ICT</option>
-                <option value="Mean Reversion" ${t.model === 'Mean Reversion' ? 'selected' : ''}>Mean Reversion</option>
+                ${models.map(mo => `<option value="${mo}" ${t.model === mo ? 'selected' : ''}>${mo}</option>`).join('')}
               </select>
-              <button type="button" data-good-id="${t.id}" class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full cursor-pointer ${t.goodTrade ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
-                ${t.goodTrade ? 'Good Trade' : 'Rule Break'}
-              </button>
+              <button type="button" data-good-id="${t.id}" class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full cursor-pointer ${t.goodTrade ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${t.goodTrade ? 'Good Trade' : 'Rule Break'}</button>
               ${flags.map(f => `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">${f}</span>`).join('')}
               ${t.notes ? `<div class="text-xs text-slate-400 mt-1 max-w-[220px] truncate" title="${t.notes.replace(/"/g, '&quot;')}">${t.notes}</div>` : ''}
             </td>
-            <td class="py-3 px-3 align-top tabular-nums text-xs font-semibold ${rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rr.toFixed(2)}R</td>
+            <td class="py-3 px-3 align-top"><input data-risk-id="${t.id}" type="number" min="0" step="1" value="${risk ?? ''}" placeholder="set" class="w-20 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white tabular-nums" /></td>
+            <td class="py-3 px-3 align-top tabular-nums text-xs font-semibold ${rr === null ? 'text-slate-500' : rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtR(rr)}</td>
             <td class="py-3 px-3 align-top text-right tabular-nums font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(pnl, true)}</td>
-            <td class="py-3 pl-3 align-top text-right">
-              <button type="button" data-delete-id="${t.id}" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition">Delete</button>
-            </td>
-          </tr>
-        `;
+            <td class="py-3 pl-3 align-top text-right"><button type="button" data-delete-id="${t.id}" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition">Delete</button></td>
+          </tr>`;
       }).join('');
     }
 
+    // ---------- edge analyzer ----------
     function summarizeGroup(trades) {
       if (trades.length === 0) return null;
-      let wins = 0, totalPnl = 0, totalR = 0, avgRiskPts = 0;
+      let wins = 0, totalPnl = 0, totalR = 0, nR = 0;
       trades.forEach(t => {
         const s = calcTradeStats(t);
         if (s.pnl > 0) wins += 1;
         totalPnl += s.pnl;
-        totalR += s.rr;
-        avgRiskPts += s.riskPts;
+        if (s.rr !== null) { totalR += s.rr; nR += 1; }
       });
-      return {
-        count: trades.length,
-        winRate: (wins / trades.length) * 100,
-        evDollars: totalPnl / trades.length,
-        evR: totalR / trades.length,
-        totalPnl,
-        avgRiskPts: avgRiskPts / trades.length
-      };
+      return { count: trades.length, winRate: (wins / trades.length) * 100, evDollars: totalPnl / trades.length, evR: nR ? totalR / nR : null, nR, totalPnl };
+    }
+    const evRText = g => g.evR === null ? 'R: set Risk $' : `${g.evR.toFixed(2)}R EV (${g.nR} with risk)`;
+
+    function breakdownRow(label, g) {
+      if (!g) return `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 flex justify-between text-xs text-slate-500"><span>${label}</span><span>0 trades</span></div>`;
+      return `
+        <div class="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
+          <div><div class="text-sm font-semibold text-white">${label}</div><div class="text-xs text-slate-400">${g.count} trades · ${g.winRate.toFixed(0)}% Win Rate · ${evRText(g)}</div></div>
+          <div class="text-right tabular-nums"><div class="text-sm font-bold ${g.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(g.totalPnl, true)}</div><div class="text-xs text-slate-400">${fmtMoney(g.evDollars, true)} / tr</div></div>
+        </div>`;
     }
 
     function renderEdgeAnalyzer(m) {
       const all = summarizeGroup(state.trades);
       if (!all) {
-        document.getElementById('edgeOverallEv').textContent = '$0.00 / trade';
-        document.getElementById('edgeWinRate').textContent = 'Log or import trades to calculate EV';
-        document.getElementById('edgeRecSize').textContent = '1–2 MNQ';
-        document.getElementById('edgeBestCombo').textContent = '—';
-        document.getElementById('modelBreakdown').innerHTML = '<div class="text-sm text-slate-500">No trades yet.</div>';
-        document.getElementById('sessionBreakdown').innerHTML = '<div class="text-sm text-slate-500">No trades yet.</div>';
+        $('edgeOverallEv').textContent = '$0.00 / trade';
+        $('edgeWinRate').textContent = 'Log or import trades to calculate EV';
+        $('edgeRecSize').textContent = '—';
+        $('edgeBestCombo').textContent = '—';
+        $('modelBreakdown').innerHTML = $('sessionBreakdown').innerHTML = '<div class="text-sm text-slate-500">No trades yet.</div>';
         return;
       }
+      $('edgeOverallEv').textContent = `${fmtMoney(all.evDollars, true)} / trade`;
+      $('edgeOverallEv').className = `text-2xl font-bold tabular-nums mt-1 ${all.evDollars >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('edgeWinRate').textContent = `Win Rate: ${all.winRate.toFixed(1)}% · ${evRText(all)} · ${all.count} trades`;
 
-      document.getElementById('edgeOverallEv').textContent = `${fmtMoney(all.evDollars, true)} / trade`;
-      document.getElementById('edgeOverallEv').className = `text-2xl font-bold tabular-nums mt-1 ${all.evDollars >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('edgeWinRate').textContent = `Win Rate: ${all.winRate.toFixed(1)}% · Avg EV: ${all.evR.toFixed(2)}R (${all.count} trades)`;
+      const safeRisk = Math.max(20, m.mllBuffer * 0.08);
+      const stops = state.trades.filter(t => isFinite(t.sl) && isFinite(t.entry) && t.sl !== t.entry).map(t => Math.abs(t.entry - t.sl));
+      $('edgeRecSize').textContent = `≤ ${fmtMoney(safeRisk)}`;
+      if (stops.length) {
+        const avgStop = stops.reduce((a, b) => a + b, 0) / stops.length;
+        const qty = Math.max(1, Math.floor(safeRisk / (avgStop * MNQ_DOLLAR_PER_POINT)));
+        $('edgeRecNote').textContent = `8% of ${fmtMoney(m.mllBuffer)} buffer · ≈ ${qty} MNQ at your ${avgStop.toFixed(1)}-pt avg stop`;
+      } else {
+        $('edgeRecNote').textContent = `8% of ${fmtMoney(m.mllBuffer)} buffer · contracts = risk ÷ (stop pts × $2)`;
+      }
 
-      // Recommended MNQ sizing: 5% conservative to 10% standard of current DD buffer
-      const safeRiskDollars = Math.max(20, m.mllBuffer * 0.08);
-      const stopCostPerMnq = Math.max(10, all.avgRiskPts * MNQ_DOLLAR_PER_POINT);
-      const recContracts = Math.max(1, Math.min(m.acct.maxMicros, Math.floor(safeRiskDollars / stopCostPerMnq)));
-      document.getElementById('edgeRecSize').textContent = `${recContracts} MNQ`;
-      document.getElementById('edgeRecNote').textContent = `8% of $${Math.round(m.mllBuffer)} buffer ($${Math.round(safeRiskDollars)} risk ÷ ${all.avgRiskPts.toFixed(1)} pt avg SL)`;
-
-      const models = ['OTE', 'ICT', 'Mean Reversion'];
       let bestLabel = '—', bestEv = -Infinity;
-
-      document.getElementById('modelBreakdown').innerHTML = models.map(mod => {
+      $('modelBreakdown').innerHTML = MODELS.map(mod => {
         const g = summarizeGroup(state.trades.filter(t => t.model === mod));
-        if (!g) return `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 flex justify-between text-xs text-slate-500"><span>${mod}</span><span>0 trades</span></div>`;
-        if (g.evDollars > bestEv) { bestEv = g.evDollars; bestLabel = `${mod} (${fmtMoney(g.evDollars, true)}/trade)`; }
-        return `
-          <div class="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-semibold text-white">${mod}</div>
-              <div class="text-xs text-slate-400">${g.count} trades · ${g.winRate.toFixed(0)}% Win Rate · ${g.evR.toFixed(2)}R EV</div>
-            </div>
-            <div class="text-right tabular-nums">
-              <div class="text-sm font-bold ${g.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(g.totalPnl, true)}</div>
-              <div class="text-xs text-slate-400">${fmtMoney(g.evDollars, true)} / tr</div>
-            </div>
-          </div>
-        `;
+        if (g && g.count >= 3 && g.evDollars > bestEv) { bestEv = g.evDollars; bestLabel = `${mod} (${fmtMoney(g.evDollars, true)}/trade)`; }
+        return breakdownRow(mod, g);
       }).join('');
-
       const sessions = ['09:30–10:30 NY Open', '10:30–12:00 Mid-AM', '12:00–14:00 Lunch', '14:00–16:00 PM Close', 'Overnight / Pre-Mkt'];
-      document.getElementById('sessionBreakdown').innerHTML = sessions.map(ses => {
-        const g = summarizeGroup(state.trades.filter(t => getSessionWindow(t.time) === ses));
-        if (!g) return `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 flex justify-between text-xs text-slate-500"><span>${ses}</span><span>0 trades</span></div>`;
-        return `
-          <div class="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-semibold text-white">${ses}</div>
-              <div class="text-xs text-slate-400">${g.count} trades · ${g.winRate.toFixed(0)}% Win Rate · ${g.evR.toFixed(2)}R EV</div>
-            </div>
-            <div class="text-right tabular-nums">
-              <div class="text-sm font-bold ${g.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(g.totalPnl, true)}</div>
-              <div class="text-xs text-slate-400">${fmtMoney(g.evDollars, true)} / tr</div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('edgeBestCombo').textContent = bestLabel;
-      document.getElementById('edgeBestSub').textContent = 'Highest expectancy per trade in your log';
+      $('sessionBreakdown').innerHTML = sessions.map(ses => breakdownRow(ses, summarizeGroup(state.trades.filter(t => getSessionWindow(t.time) === ses)))).join('');
+      $('edgeBestCombo').textContent = bestLabel;
+      $('edgeBestSub').textContent = 'Highest $ per trade (models with 3+ trades)';
     }
 
+    // ---------- odds ----------
     function estimatePassProb(winRatePct, avgRr, riskPctOfDd, dd, target, rounds = 1) {
       const p = Math.min(1, Math.max(0, winRatePct / 100));
       if (p <= 0 || avgRr <= 0) return 0;
       if (p >= 1) return 1;
-      const risk = Math.max(1, dd * (Math.max(1, riskPctOfDd) / 100));
-      const reward = risk * avgRr;
-      const trials = 1500;
+      const risk = Math.max(1, dd * (Math.max(1, riskPctOfDd) / 100)), reward = risk * avgRr;
       let passes = 0;
-      for (let i = 0; i < trials; i++) {
-        let eq = 0;
-        let steps = 0;
-        while (eq > -dd && eq < target && steps < 500) {
-          eq += Math.random() < p ? reward : -risk;
-          steps += 1;
-        }
+      for (let i = 0; i < 1500; i++) {
+        let eq = 0, steps = 0;
+        while (eq > -dd && eq < target && steps < 500) { eq += Math.random() < p ? reward : -risk; steps += 1; }
         if (eq >= target) passes += 1;
       }
-      const single = passes / trials;
-      return Math.pow(single, rounds);
+      return Math.pow(passes / 1500, rounds);
     }
 
     function renderOddsTable() {
-      const wrRaw = parseFloat(document.getElementById('simWinRate').value);
-      const rrRaw = parseFloat(document.getElementById('simAvgRr').value);
-      const rkRaw = parseFloat(document.getElementById('simRiskPct').value);
-      const pastRaw = parseFloat(document.getElementById('simPastLosses').value);
-      const wr = isNaN(wrRaw) ? 55 : Math.max(0, Math.min(100, wrRaw));
-      const rr = isNaN(rrRaw) ? 1.2 : Math.max(0, rrRaw);
-      const rk = isNaN(rkRaw) ? 10 : Math.max(1, rkRaw);
-      const pastLosses = isNaN(pastRaw) ? 0 : Math.max(0, pastRaw);
-
+      const num = (id, def) => { const v = parseFloat($(id).value); return isNaN(v) ? def : v; };
+      const wr = Math.max(0, Math.min(100, num('simWinRate', 55))), rr = Math.max(0, num('simAvgRr', 1.2));
+      const rk = Math.max(1, num('simRiskPct', 10)), pastLosses = Math.max(0, num('simPastLosses', 0));
       const rows = [
         { name: '$50K Standard', feeText: '$50 + $150 act', dd: 2000, target: 3000, rounds: 1, evalFee: 50, actFee: 150, note: 'Best if pass % < 23.3%' },
         { name: '$50K No-Activation', feeText: '$85 ($0 act)', dd: 2000, target: 3000, rounds: 1, evalFee: 85, actFee: 0, note: 'Best if pass % > 23.3%' },
-        { name: 'Topstep Labs (4 tries)', feeText: '$79 ($19.75/try)', dd: 300, target: 600, rounds: 1, evalFee: 19.75, actFee: 0, note: 'Static DD · Best learning ROI' },
-        { name: 'General Challenge (2×)', feeText: '$99 ($1.5K cap)', dd: 500, target: 1500, rounds: 2, evalFee: 99, actFee: 0, note: 'Hardest 2-in-a-row hurdle' }
+        { name: 'Topstep Labs (4 tries)', feeText: '$79 ($19.75/try)', dd: 300, target: 600, rounds: 1, evalFee: 19.75, actFee: 0, note: 'Static DD' },
+        { name: 'General Challenge (2×)', feeText: '$99 ($1.5K cap)', dd: 500, target: 1500, rounds: 2, evalFee: 99, actFee: 0, note: '2-in-a-row hurdle' }
       ];
-
-      document.getElementById('oddsTableBody').innerHTML = rows.map(r => {
+      $('oddsTableBody').innerHTML = rows.map(r => {
         const p = estimatePassProb(wr, rr, rk, r.dd, r.target, r.rounds);
         const estFails = p > 0 ? ((1 / p) - 1) : Infinity;
         const expCost = p > 0 ? ((r.evalFee / p) + r.actFee + pastLosses) : Infinity;
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-3 pr-3 font-semibold text-white">${r.name}</td>
-            <td class="py-3 px-3 text-slate-300 tabular-nums">${r.feeText}</td>
-            <td class="py-3 px-3 text-slate-300 tabular-nums">$${r.dd} / $${r.target}${r.rounds > 1 ? ' ×2' : ''}</td>
-            <td class="py-3 px-3 font-bold tabular-nums ${p >= 0.5 ? 'text-emerald-300' : p > 0 ? 'text-amber-300' : 'text-rose-400'}">${(p * 100).toFixed(1)}%</td>
-            <td class="py-3 px-3 tabular-nums text-slate-300">${isFinite(estFails) ? estFails.toFixed(1) + ' accts' : '∞'}</td>
-            <td class="py-3 px-3 font-bold tabular-nums text-white">${isFinite(expCost) ? fmtMoney(expCost) : '—'}</td>
-            <td class="py-3 pl-3 text-xs text-slate-400">${r.note}</td>
-          </tr>
-        `;
+        return `<tr class="hover:bg-slate-800/40">
+          <td class="py-3 pr-3 font-semibold text-white">${r.name}</td><td class="py-3 px-3 text-slate-300 tabular-nums">${r.feeText}</td>
+          <td class="py-3 px-3 text-slate-300 tabular-nums">$${r.dd} / $${r.target}${r.rounds > 1 ? ' ×2' : ''}</td>
+          <td class="py-3 px-3 font-bold tabular-nums ${p >= 0.5 ? 'text-emerald-300' : p > 0 ? 'text-amber-300' : 'text-rose-400'}">${(p * 100).toFixed(1)}%</td>
+          <td class="py-3 px-3 tabular-nums text-slate-300">${isFinite(estFails) ? estFails.toFixed(1) + ' accts' : '∞'}</td>
+          <td class="py-3 px-3 font-bold tabular-nums text-white">${isFinite(expCost) ? fmtMoney(expCost) : '—'}</td>
+          <td class="py-3 pl-3 text-xs text-slate-400">${r.note}</td></tr>`;
       }).join('');
     }
 
+    // ---------- CSV import ----------
     function parseCsvLine(line) {
       const out = [];
       let cur = '', inQuotes = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
-        if (ch === '"') { inQuotes = !inQuotes; }
+        if (ch === '"') inQuotes = !inQuotes;
         else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
-        else { cur += ch; }
+        else cur += ch;
       }
       out.push(cur.trim());
       return out;
     }
 
-    function importTopstepCsv(text) {
-      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-      const banner = document.getElementById('csvStatusBanner');
-      if (lines.length < 2) {
-        banner.textContent = 'CSV appears empty. Make sure you exported from the TopstepX Trades tab.';
-        banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300';
-        banner.classList.remove('hidden');
-        return;
-      }
-
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-      const findCol = (...names) => headers.findIndex(h => names.some(n => h.includes(n)));
-
-      const iDate = findCol('enteredat', 'entrytime', 'date', 'time');
-      const iSide = findCol('type', 'side', 'direction');
-      const iQty  = findCol('size', 'qty', 'quantity', 'contracts');
-      const iEnt  = findCol('entryprice', 'entry', 'buyprice');
-      const iExt  = findCol('exitprice', 'exit', 'sellprice');
-      const iPnl  = findCol('pnl', 'profit', 'netpnl');
-      const iFee  = findCol('fee', 'commission');
-
-      if (iSide === -1 || iEnt === -1 || iExt === -1) {
-        banner.textContent = 'Could not detect TopstepX columns (need Side/Type, EntryPrice, ExitPrice). Try the Sample CSV to see the format.';
-        banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300';
-        banner.classList.remove('hidden');
-        return;
-      }
-
-      if (state.isDemo) { state.trades = []; state.isDemo = false; }
-
-      let imported = 0;
-      for (let r = 1; r < lines.length; r++) {
-        const cols = parseCsvLine(lines[r]);
-        if (cols.length < 3) continue;
-        const rawSide = (cols[iSide] || '').toLowerCase();
-        const dir = rawSide.includes('short') || rawSide.includes('sell') ? 'Short' : 'Long';
-        const contracts = Math.max(1, parseInt(cols[iQty], 10) || 1);
-        const entry = parseFloat(cols[iEnt]);
-        const exit = parseFloat(cols[iExt]);
-        if (isNaN(entry) || isNaN(exit)) continue;
-
-        let date = '2026-12-13', time = '09:30';
-        if (iDate !== -1 && cols[iDate]) {
-          const dt = cols[iDate].replace('T', ' ');
-          const mDate = dt.match(/\d{4}-\d{2}-\d{2}/);
-          const mTime = dt.match(/\d{2}:\d{2}/);
-          if (mDate) date = mDate[0];
-          if (mTime) time = mTime[0];
-        }
-
-        const fees = iFee !== -1 ? (parseFloat(cols[iFee]) || 0) : 0;
-        const rawPnl = iPnl !== -1 && !isNaN(parseFloat(cols[iPnl])) ? parseFloat(cols[iPnl]) : undefined;
-        const sl = dir === 'Long' ? entry - 20 : entry + 20;
-
-        state.trades.push({
-          id: 'csv-' + Date.now() + '-' + r,
-          date, time, dir, contracts, entry, sl, exit, fees, rawPnl,
-          model: 'OTE', goodTrade: true, notes: 'Imported from TopstepX CSV'
-        });
-        imported += 1;
-      }
-
-      saveState();
-      render();
-      banner.textContent = `Imported ${imported} trade${imported === 1 ? '' : 's'} from CSV! Tag each trade's Model (OTE/ICT/Mean Reversion) below.`;
-      banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
-      banner.classList.remove('hidden');
+    // Exact header names first; partial matches only as a fallback, never picking timestamp columns for prices.
+    function findColumn(headers, exact, partial = [], avoid = []) {
+      let i = headers.findIndex(h => exact.includes(h));
+      if (i !== -1 || !partial.length) return i;
+      return headers.findIndex(h => partial.some(p => h.includes(p)) && !avoid.some(a => h.includes(a)));
     }
 
+    const num = v => { const x = parseFloat(String(v ?? '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(x) ? null : x; };
+
+    function csvStatus(msg, ok) {
+      const b = $('csvStatusBanner');
+      b.textContent = msg;
+      b.className = `text-xs rounded-xl px-4 py-2.5 border ${ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'}`;
+      b.classList.remove('hidden');
+    }
+
+    function importTopstepCsv(text) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) { csvStatus('CSV appears empty. Export it from the TopstepX Trades tab.', false); return; }
+      const H = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const iId    = findColumn(H, ['id', 'tradeid']);
+      const iEntAt = findColumn(H, ['enteredat', 'entrytime', 'entereddate', 'opentime', 'date', 'time'], ['enteredat', 'entrytime']);
+      const iDay   = findColumn(H, ['tradeday', 'tradedate']);
+      const iSide  = findColumn(H, ['type', 'side', 'direction'], ['side', 'direction']);
+      const iQty   = findColumn(H, ['size', 'qty', 'quantity', 'contracts']);
+      const iEnt   = findColumn(H, ['entryprice', 'avgentryprice', 'entry', 'buyprice'], ['entryprice'], ['at', 'time', 'date']);
+      const iExt   = findColumn(H, ['exitprice', 'avgexitprice', 'exit', 'sellprice'], ['exitprice'], ['at', 'time', 'date']);
+      const iPnl   = findColumn(H, ['pnl', 'profitloss', 'grosspnl', 'realizedpnl', 'profit'], ['pnl']);
+      const iFee   = findColumn(H, ['fees', 'fee']);
+      const iComm  = findColumn(H, ['commissions', 'commission']);
+
+      if (iSide === -1 || (iPnl === -1 && (iEnt === -1 || iExt === -1))) {
+        csvStatus('Could not find the TopstepX columns (need Type/Side and PnL, or EntryPrice + ExitPrice). Try the Sample CSV to see the format.', false);
+        return;
+      }
+      if (state.isDemo) { state.trades = []; state.isDemo = false; }
+
+      const keyOf = t => t.tsId ? 'id:' + t.tsId : `${t.date}|${t.time}|${t.dir}|${t.contracts}|${t.entry}|${t.exit}`;
+      const seen = new Set(state.trades.map(keyOf));
+      let imported = 0, skipped = 0, noDate = 0;
+
+      for (let r = 1; r < lines.length; r++) {
+        const c = parseCsvLine(lines[r]);
+        if (c.length < 3) continue;
+        const side = (c[iSide] || '').toLowerCase();
+        const dir = side.includes('short') || side.includes('sell') ? 'Short' : 'Long';
+        const contracts = Math.max(1, Math.abs(parseInt(c[iQty], 10)) || 1);
+        const entry = iEnt !== -1 ? num(c[iEnt]) : null;
+        const exit = iExt !== -1 ? num(c[iExt]) : null;
+        let pnl = iPnl !== -1 ? num(c[iPnl]) : null;
+        if (pnl === null && entry !== null && exit !== null) pnl = (dir === 'Short' ? entry - exit : exit - entry) * MNQ_DOLLAR_PER_POINT * contracts;
+        if (pnl === null) continue;
+
+        const entered = iEntAt !== -1 ? parseDateTime(c[iEntAt]) : null;
+        const tradeDay = iDay !== -1 ? parseDateTime(c[iDay]) : null;
+        const date = (tradeDay && tradeDay.date) || (entered && entered.date);
+        if (!date) { noDate += 1; continue; }
+
+        const fees = Math.abs(iFee !== -1 ? (num(c[iFee]) || 0) : 0) + Math.abs(iComm !== -1 ? (num(c[iComm]) || 0) : 0);
+        const t = {
+          id: 'csv-' + Date.now() + '-' + r,
+          tsId: iId !== -1 && c[iId] ? c[iId] : undefined,
+          date, time: entered && entered.time ? entered.time : '',
+          dir, contracts, pnl, fees,
+          entry: entry ?? undefined, exit: exit ?? undefined,
+          model: 'Other', goodTrade: true, notes: 'TopstepX import'
+        };
+        const k = keyOf(t);
+        if (seen.has(k)) { skipped += 1; continue; }
+        seen.add(k);
+        state.trades.push(t);
+        imported += 1;
+      }
+      saveState();
+      render();
+      csvStatus(`Imported ${imported} trade${imported === 1 ? '' : 's'}` +
+        (skipped ? ` · skipped ${skipped} already logged` : '') +
+        (noDate ? ` · ${noDate} rows had no readable date` : '') +
+        '. Set each trade\'s Model and Risk $ in the table below.', imported > 0 || skipped > 0);
+    }
+
+    // ---------- tabs / render ----------
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['journal', 'edge', 'odds', 'sync'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
-      });
+      ['journal', 'edge', 'odds'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== tabName));
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.getAttribute('data-tab') === tabName;
-        btn.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${
-          active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800'
-        }`;
+        btn.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`;
       });
+      if (tabName === 'edge') renderEquityChart(computeAccountMetrics());
     }
 
     function render() {
       const m = computeAccountMetrics();
-      const pill = document.getElementById('logSelectedDatePill');
-      if (pill) {
-        if (state.selectedDate) {
-          pill.textContent = state.selectedDate;
-          pill.classList.remove('hidden');
-        } else {
-          pill.classList.add('hidden');
-        }
-      }
       renderMetrics(m);
       renderGuardrailBanner(m);
       renderCalendar(m);
       renderTradeTable();
       renderEdgeAnalyzer(m);
-      renderEquityChart(m);
+      if (state.activeTab === 'edge') renderEquityChart(m);
       renderOddsTable();
     }
 
-    // Event Listeners
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
-    });
+    // ---------- events ----------
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+    $('accountSelect').addEventListener('change', e => { state.accountKey = e.target.value; saveState(); render(); });
 
-    document.getElementById('accountSelect').addEventListener('change', (e) => {
-      state.accountKey = e.target.value;
-      saveState();
+    $('dayChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-day]');
+      if (!b) return;
+      setLogDate(b.dataset.day);
+      const [y, mo] = b.dataset.day.split('-').map(Number);
+      state.calYear = y; state.calMonth = mo - 1;
       render();
     });
+    $('tradeDate').addEventListener('change', e => { if (e.target.value) { setLogDate(e.target.value); render(); } });
+    $('timeNowBtn').addEventListener('click', () => { $('tradeTime').value = nowTime(); });
 
-    document.getElementById('dirLongBtn').addEventListener('click', () => setDirection('Long'));
-    document.getElementById('dirShortBtn').addEventListener('click', () => setDirection('Short'));
-
-    ['tradeContracts', 'entryPrice', 'stopPrice', 'exitPrice', 'tradeFees'].forEach(id => {
-      document.getElementById(id).addEventListener('input', updateLivePreview);
+    $('dirLongBtn').addEventListener('click', () => { form.dir = 'Long'; paintChips(); });
+    $('dirShortBtn').addEventListener('click', () => { form.dir = 'Short'; paintChips(); });
+    $('resWinBtn').addEventListener('click', () => { form.result = 'win'; paintChips(); $('resultAmount').focus(); });
+    $('resLossBtn').addEventListener('click', () => { form.result = 'loss'; paintChips(); $('resultAmount').focus(); });
+    $('resBeBtn').addEventListener('click', () => { form.result = 'be'; $('resultAmount').value = ''; paintChips(); });
+    $('unitUsdBtn').addEventListener('click', () => { form.unit = 'usd'; paintChips(); });
+    $('unitPtsBtn').addEventListener('click', () => { form.unit = 'pts'; paintChips(); });
+    $('qtyChips').addEventListener('click', e => { const b = e.target.closest('[data-qty]'); if (!b) return; $('tradeContracts').value = b.dataset.qty; syncFees(); paintChips(); });
+    $('riskChips').addEventListener('click', e => { const b = e.target.closest('[data-risk]'); if (!b) return; $('tradeRisk').value = $('tradeRisk').value === b.dataset.risk ? '' : b.dataset.risk; paintChips(); });
+    $('modelChips').addEventListener('click', e => { const b = e.target.closest('[data-model]'); if (!b) return; form.model = b.dataset.model; paintChips(); });
+    $('goodTradeBtn').addEventListener('click', () => { form.good = !form.good; paintChips(); });
+    $('feesAuto').addEventListener('change', () => { syncFees(); updateLivePreview(); });
+    $('tradeFees').addEventListener('input', () => {
+      if ($('feesAuto').checked) $('feesAuto').checked = false;
+      updateLivePreview();
     });
+    $('tradeContracts').addEventListener('input', () => { syncFees(); paintChips(); });
+    $('resultAmount').addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (v.startsWith('-')) { form.result = 'loss'; e.target.value = v.slice(1); }
+      paintChips();
+    });
+    ['tradeRisk', 'entryPrice', 'stopPrice', 'exitPrice'].forEach(id => $(id).addEventListener('input', paintChips));
 
-    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+    $('tradeForm').addEventListener('submit', e => {
       e.preventDefault();
-      const errEl = document.getElementById('formError');
+      const errEl = $('formError');
       errEl.classList.add('hidden');
-
-      const date = document.getElementById('tradeDate').value;
-      const time = document.getElementById('tradeTime').value;
-      const contracts = parseInt(document.getElementById('tradeContracts').value, 10);
-      const entry = parseFloat(document.getElementById('entryPrice').value);
-      const sl = parseFloat(document.getElementById('stopPrice').value);
-      const exit = parseFloat(document.getElementById('exitPrice').value);
-      const fees = parseFloat(document.getElementById('tradeFees').value) || 0;
-      const model = document.getElementById('tradeModel').value;
-      const goodTrade = document.getElementById('goodTradeCheck').checked;
-      const notes = document.getElementById('tradeNotes').value.trim();
-
-      if (!date || isNaN(entry) || isNaN(sl) || isNaN(exit) || contracts < 1) {
-        errEl.textContent = 'Please fill in valid prices, date, and contract count.';
+      const contracts = parseInt($('tradeContracts').value, 10);
+      const gross = formGross();
+      if (!form.date || !(contracts >= 1) || gross === null) {
+        errEl.textContent = 'Enter the result amount (or entry and exit prices), and contracts.';
         errEl.classList.remove('hidden');
         return;
       }
-
       if (state.isDemo) { state.trades = []; state.isDemo = false; }
-
+      const px = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
+      const risk = formRisk();
       state.trades.push({
         id: 'tr-' + Date.now(),
-        date, time, dir: state.direction, contracts, entry, sl, exit, fees, model, goodTrade, notes
+        date: form.date, time: $('tradeTime').value || '', dir: form.dir, contracts,
+        pnl: Math.round(gross * 100) / 100, fees: parseFloat($('tradeFees').value) || 0,
+        risk: risk ?? undefined, entry: px('entryPrice'), sl: px('stopPrice'), exit: px('exitPrice'),
+        model: form.model, goodTrade: form.good, notes: $('tradeNotes').value.trim()
       });
-
-      const [yr, mo] = date.split('-').map(Number);
-      state.calYear = yr;
-      state.calMonth = mo - 1;
-      state.selectedDate = date;
-
+      const [yr, mo] = form.date.split('-').map(Number);
+      state.calYear = yr; state.calMonth = mo - 1;
+      // Keep day, direction, contracts, risk and model for the next trade; clear the rest.
+      ['resultAmount', 'tradeNotes', 'entryPrice', 'stopPrice', 'exitPrice'].forEach(id => $(id).value = '');
+      form.good = true;
+      if (form.result === 'be') form.result = 'win';
       saveState();
       render();
-      document.getElementById('tradeNotes').value = '';
+      paintChips();
+      $('resultAmount').focus();
     });
 
-    document.getElementById('tradeTableBody').addEventListener('click', (e) => {
+    $('tradeTableBody').addEventListener('click', e => {
       const delBtn = e.target.closest('[data-delete-id]');
       if (delBtn) {
-        const id = delBtn.getAttribute('data-delete-id');
-        state.trades = state.trades.filter(t => t.id !== id);
-        if (state.trades.length === 0) state.isDemo = false;
-        saveState();
-        render();
-        return;
+        state.trades = state.trades.filter(t => t.id !== delBtn.getAttribute('data-delete-id'));
+        saveState(); render(); return;
       }
       const goodBtn = e.target.closest('[data-good-id]');
       if (goodBtn) {
-        const id = goodBtn.getAttribute('data-good-id');
-        const tr = state.trades.find(t => t.id === id);
+        const tr = state.trades.find(t => t.id === goodBtn.getAttribute('data-good-id'));
         if (tr) { tr.goodTrade = !tr.goodTrade; saveState(); render(); }
       }
     });
-
-    document.getElementById('tradeTableBody').addEventListener('change', (e) => {
+    $('tradeTableBody').addEventListener('change', e => {
       const sel = e.target.closest('[data-model-id]');
-      if (!sel) return;
-      const tr = state.trades.find(t => t.id === sel.getAttribute('data-model-id'));
-      if (tr) { tr.model = sel.value; saveState(); render(); }
+      if (sel) {
+        const tr = state.trades.find(t => t.id === sel.getAttribute('data-model-id'));
+        if (tr) { tr.model = sel.value; saveState(); render(); }
+        return;
+      }
+      const ri = e.target.closest('[data-risk-id]');
+      if (ri) {
+        const tr = state.trades.find(t => t.id === ri.getAttribute('data-risk-id'));
+        const v = parseFloat(ri.value);
+        if (tr) { if (v > 0) tr.risk = v; else delete tr.risk; saveState(); render(); }
+      }
     });
 
-    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+    $('csvFileInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => importTopstepCsv(ev.target.result);
+      reader.onload = ev => importTopstepCsv(ev.target.result);
       reader.readAsText(file);
       e.target.value = '';
     });
 
-    document.getElementById('downloadSampleCsvBtn').addEventListener('click', () => {
-      const csv = [
-        'ContractName,EnteredAt,Type,Size,EntryPrice,ExitPrice,PnL,Fees',
-        'MNQZ6,2026-12-09 09:35:00,Long,2,21450.00,21495.00,180.00,2.60',
-        'MNQZ6,2026-12-12 09:48:00,Short,3,21610.00,21585.00,150.00,3.90'
-      ].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
+    function download(name, text, type) {
+      const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'sample_topstepx_trades.csv';
-      a.click();
+      a.href = url; a.download = name; a.click();
       URL.revokeObjectURL(url);
+    }
+
+    $('downloadSampleCsvBtn').addEventListener('click', () => download('sample_topstepx_trades.csv', [
+      'Id,ContractName,EnteredAt,ExitedAt,EntryPrice,ExitPrice,Fees,PnL,Size,Type,TradeDay,TradeDuration,Commissions',
+      '3408691868,MNQZ26,12/09/2026 01:06:11 -05:00,12/09/2026 01:07:48 -05:00,26438.50,26432.00,7.20,130.00,10,Short,12/09/2026 00:00:00 -06:00,00:01:36,5.00',
+      '3408700613,MNQZ26,12/09/2026 01:12:04 -05:00,12/09/2026 01:12:54 -05:00,26448.25,26451.00,7.20,55.00,10,Long,12/09/2026 00:00:00 -06:00,00:00:49,5.00'
+    ].join('\n'), 'text/csv'));
+
+    $('clearDemoBtn').addEventListener('click', () => {
+      if (state.trades.length && !state.isDemo && !confirm('Delete all logged trades? (Back up JSON first if you want to keep them.)')) return;
+      state.trades = []; state.isDemo = false; state.selectedDate = null;
+      saveState(); render();
     });
 
-    document.getElementById('clearDemoBtn').addEventListener('click', () => {
-      state.trades = [];
-      state.isDemo = false;
-      state.selectedDate = null;
-      saveState();
-      render();
-    });
+    $('prevMonthBtn').addEventListener('click', () => { state.calMonth -= 1; if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; } render(); });
+    $('nextMonthBtn').addEventListener('click', () => { state.calMonth += 1; if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; } render(); });
+    $('closeInspectorBtn').addEventListener('click', () => { state.selectedDate = null; render(); });
+    $('showAllTradesBtn').addEventListener('click', () => { state.selectedDate = null; render(); });
 
-    document.getElementById('prevMonthBtn').addEventListener('click', () => {
-      state.calMonth -= 1;
-      if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
-      render();
-    });
-
-    document.getElementById('nextMonthBtn').addEventListener('click', () => {
-      state.calMonth += 1;
-      if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
-      render();
-    });
-
-    document.getElementById('closeInspectorBtn').addEventListener('click', () => { state.selectedDate = null; render(); });
-
-    document.getElementById('showAllTradesBtn').addEventListener('click', () => {
-      state.selectedDate = null;
-      render();
-    });
-
-    ['simWinRate', 'simAvgRr', 'simRiskPct', 'simPastLosses'].forEach(id => {
-      document.getElementById(id).addEventListener('input', renderOddsTable);
-    });
-
-    document.getElementById('syncFromLogBtn').addEventListener('click', () => {
+    ['simWinRate', 'simAvgRr', 'simRiskPct', 'simPastLosses'].forEach(id => $(id).addEventListener('input', renderOddsTable));
+    $('syncFromLogBtn').addEventListener('click', () => {
       const g = summarizeGroup(state.trades);
       if (!g) return;
-      const wins = state.trades.map(t => calcTradeStats(t).pnl).filter(x => x > 0);
-      const losses = state.trades.map(t => calcTradeStats(t).pnl).filter(x => x < 0);
+      const pnls = state.trades.map(t => calcTradeStats(t).pnl);
+      const wins = pnls.filter(x => x > 0), losses = pnls.filter(x => x < 0);
       const avgWin = wins.length ? wins.reduce((a, b) => a + b, 0) / wins.length : 0;
       const avgLoss = losses.length ? Math.abs(losses.reduce((a, b) => a + b, 0) / losses.length) : 100;
-      const realRr = avgLoss > 0 ? (avgWin / avgLoss) : 0;
-      document.getElementById('simWinRate').value = Math.round(g.winRate);
-      document.getElementById('simAvgRr').value = realRr.toFixed(2);
+      $('simWinRate').value = Math.round(g.winRate);
+      $('simAvgRr').value = (avgLoss > 0 ? avgWin / avgLoss : 0).toFixed(2);
       renderOddsTable();
     });
 
-
-    function copyTextSafe(text, btnEl, origLabel) {
-      const done = () => {
-        btnEl.textContent = 'Copied!';
-        setTimeout(() => { btnEl.textContent = origLabel; }, 1500);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(() => {
-          const ta = document.createElement('textarea');
-          ta.value = text; document.body.appendChild(ta); ta.select();
-          document.execCommand('copy'); document.body.removeChild(ta); done();
-        });
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); document.body.removeChild(ta); done();
-      }
-    }
-
-    document.getElementById('copyPineBtn').addEventListener('click', (e) => {
-      copyTextSafe(document.getElementById('pineCodeBlock').textContent, e.target, 'Copy Pine Script');
-    });
-
-    document.getElementById('copyWorkerBtn').addEventListener('click', (e) => {
-      copyTextSafe(document.getElementById('workerCodeBlock').textContent, e.target, 'Copy Worker JS');
-    });
-
-    document.getElementById('exportObsidianBtn').addEventListener('click', () => {
+    $('exportObsidianBtn').addEventListener('click', () => {
       const m = computeAccountMetrics();
       const lines = [
-        '---',
-        `account: "${m.acct.label}"`,
-        `net_pnl: ${m.netPnl.toFixed(2)}`,
-        `balance: ${m.runningBal.toFixed(2)}`,
-        `mll_buffer: ${m.mllBuffer.toFixed(2)}`,
-        `trades_count: ${state.trades.length}`,
-        'tags: [trading, topstep, mnq]',
-        '---',
-        '',
-        `# Topstep MNQ Journal — ${m.acct.label}`,
-        '',
+        '---', `account: "${m.acct.label}"`, `net_pnl: ${m.netPnl.toFixed(2)}`, `balance: ${m.runningBal.toFixed(2)}`,
+        `mll_buffer: ${m.mllBuffer.toFixed(2)}`, `trades_count: ${state.trades.length}`, 'tags: [trading, topstep, mnq]', '---', '',
+        `# Topstep MNQ Journal — ${m.acct.label}`, '',
         `- **Net P&L:** ${fmtMoney(m.netPnl, true)}`,
         `- **Net ROI (after $${m.acct.fee} fee):** ${fmtMoney(m.netPnl - m.acct.fee, true)}`,
-        `- **Drawdown Buffer:** ${fmtMoney(m.mllBuffer)} (Floor: ${fmtMoney(m.mllFloor)})`,
-        '',
-        '| Date | Time | Side | Qty | Entry | Exit | SL | Model | Good Trade | Net P&L |',
-        '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |'
+        `- **Drawdown Buffer:** ${fmtMoney(m.mllBuffer)} (Floor: ${fmtMoney(m.mllFloor)})`, '',
+        '| Date | Time | Side | Qty | Entry | Exit | Risk $ | R | Model | Good Trade | Net P&L | Notes |',
+        '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |'
       ];
-      state.trades.forEach(t => {
-        const { pnl } = calcTradeStats(t);
-        lines.push(`| ${t.date} | ${t.time} | ${t.dir} | ${t.contracts} | ${t.entry} | ${t.exit} | ${t.sl || ''} | ${t.model} | ${t.goodTrade ? 'Yes' : 'No'} | ${fmtMoney(pnl, true)} |`);
+      state.trades.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).forEach(t => {
+        const { pnl, rr, risk } = calcTradeStats(t);
+        lines.push(`| ${t.date} | ${t.time || ''} | ${t.dir} | ${t.contracts} | ${t.entry ?? ''} | ${t.exit ?? ''} | ${risk ?? ''} | ${rr === null ? '' : rr.toFixed(2)} | ${t.model} | ${t.goodTrade ? 'Yes' : 'No'} | ${fmtMoney(pnl, true)} | ${(t.notes || '').replace(/\|/g, '/')} |`);
       });
-      const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'Topstep_MNQ_Journal.md'; a.click();
-      URL.revokeObjectURL(url);
+      download('Topstep_MNQ_Journal.md', lines.join('\n'), 'text/markdown');
     });
 
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state.trades, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'trades.json'; a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+    $('exportJsonBtn').addEventListener('click', () => download('trades.json', JSON.stringify(state.trades, null, 2), 'application/json'));
+    $('jsonFileInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = ev => {
         try {
           const arr = JSON.parse(ev.target.result);
-          if (Array.isArray(arr)) {
-            state.trades = arr;
-            state.isDemo = false;
-            saveState();
-            render();
-          }
+          if (Array.isArray(arr)) { state.trades = arr.map(migrateTrade); state.isDemo = false; saveState(); render(); }
         } catch (err) {}
       };
       reader.readAsText(file);
       e.target.value = '';
     });
 
-    document.getElementById('importAlertJsonBtn').addEventListener('click', () => {
-      const raw = document.getElementById('alertJsonInput').value.trim();
-      const status = document.getElementById('alertJsonStatus');
-      try {
-        const t = JSON.parse(raw);
-        if (!t.entry || !t.exit) throw new Error('Missing entry or exit');
-        if (state.isDemo) { state.trades = []; state.isDemo = false; }
-        state.trades.push({
-          id: 'tv-' + Date.now(),
-          date: t.date || '2026-12-13',
-          time: t.time || '09:30',
-          dir: t.dir === 'Short' ? 'Short' : 'Long',
-          contracts: Number(t.contracts) || 2,
-          entry: Number(t.entry),
-          sl: Number(t.sl) || Number(t.entry) - 20,
-          exit: Number(t.exit),
-          fees: Number(t.fees) || 2.60,
-          model: t.model || 'OTE',
-          goodTrade: true,
-          notes: 'Imported from TradingView Alert'
-        });
-        saveState();
-        render();
-        document.getElementById('alertJsonInput').value = '';
-        status.textContent = 'Trade imported from TradingView JSON!';
-        status.className = 'text-xs rounded-xl px-3 py-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
-        status.classList.remove('hidden');
-      } catch (err) {
-        status.textContent = 'Invalid JSON. Paste the exact JSON from your TradingView alert.';
-        status.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-300';
-        status.classList.remove('hidden');
-      }
+    // Enter in any quick-log field saves the trade.
+    $('tradeForm').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('tradeForm').requestSubmit(); }
     });
 
-
-    document.getElementById('syncGithubBtn').addEventListener('click', () => syncFromGithubUrl(false));
-    document.getElementById('githubSyncUrl').addEventListener('change', (e) => {
-      try { localStorage.setItem('topstep_gh_url', e.target.value.trim()); } catch (err) {}
-    });
-    document.getElementById('githubAutoLoad').addEventListener('change', (e) => {
-      try { localStorage.setItem('topstep_gh_autoload', e.target.checked ? '1' : '0'); } catch (err) {}
-    });
-    try {
-      const savedUrl = localStorage.getItem('topstep_gh_url') || 'https://raw.githubusercontent.com/cjpadtha/topstep-mnq-journal/main/trades.json';
-      const autoLoad = localStorage.getItem('topstep_gh_autoload') === '1';
-      document.getElementById('githubSyncUrl').value = savedUrl;
-      document.getElementById('githubAutoLoad').checked = autoLoad;
-      if (autoLoad && savedUrl) syncFromGithubUrl(true);
-    } catch (err) {}
-
-    // Init
-    document.getElementById('tradeDate').value = '2026-12-13';
+    // ---------- init ----------
     loadState();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').form || {};
+      if (saved.contracts) $('tradeContracts').value = saved.contracts;
+      if (saved.risk) $('tradeRisk').value = saved.risk;
+    } catch (e) {}
+    $('feePerLbl').textContent = form.feePer.toFixed(2);
+    $('tradeTime').value = nowTime();
+    setLogDate(todayStr());
+    syncFees();
+    paintChips();
     render();
   </script>
 </body>
