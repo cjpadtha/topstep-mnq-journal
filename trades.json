@@ -440,5 +440,31 @@
     "sl": 21480,
     "exit": 21540,
     "model": "OTE"
+  },
+  {
+    "id": "tv-1797174661682",
+    "fees": 2.6,
+    "goodTrade": true,
+    "date": "2026-12-13",
+    "time": "15:11",
+    "dir": "Long",
+    "contracts": 2,
+    "entry": 21500,
+    "sl": 21480,
+    "exit": 21540,
+    "model": "OTE"
+  },
+  {
+    "id": "tv-1797174721864",
+    "fees": 2.6,
+    "goodTrade": true,
+    "date": "2026-12-13",
+    "time": "15:12",
+    "dir": "Long",
+    "contracts": 2,
+    "entry": 21500,
+    "sl": 21480,
+    "exit": 21540,
+    "model": "OTE"
   }
 ]
