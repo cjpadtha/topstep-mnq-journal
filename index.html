@@ -153,7 +153,7 @@
         <!-- Left: Quick MNQ Trade Logger -->
         <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-white">Log MNQ Trade</h2>
+            <h2 class="text-base font-semibold text-white">Log MNQ Trade <span id="logSelectedDatePill" class="hidden ml-1.5 text-[11px] font-mono-num px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30"></span></h2>
             <span id="liveRrBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums">Est. P&amp;L: $0.00 · 0.00R</span>
           </div>
 
@@ -1030,6 +1030,9 @@ if fireAlert and barstate.islast
         `;
         cell.addEventListener('click', () => {
           state.selectedDate = state.selectedDate === dateStr ? null : dateStr;
+          if (state.selectedDate) {
+            document.getElementById('tradeDate').value = state.selectedDate;
+          }
           render();
         });
         grid.appendChild(cell);
@@ -1360,6 +1363,15 @@ if fireAlert and barstate.islast
 
     function render() {
       const m = computeAccountMetrics();
+      const pill = document.getElementById('logSelectedDatePill');
+      if (pill) {
+        if (state.selectedDate) {
+          pill.textContent = state.selectedDate;
+          pill.classList.remove('hidden');
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
       renderMetrics(m);
       renderGuardrailBanner(m);
       renderCalendar(m);
@@ -1419,7 +1431,7 @@ if fireAlert and barstate.islast
       const [yr, mo] = date.split('-').map(Number);
       state.calYear = yr;
       state.calMonth = mo - 1;
-      state.selectedDate = null;
+      state.selectedDate = date;
 
       saveState();
       render();
