@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Topstep MNQ Trade Logger &amp; Edge Analyzer — Step 2</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070b12;
+      background-image: radial-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .tabular-nums { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header & Account Selector -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-xl font-bold tracking-tight text-white">Topstep MNQ Trade Logger</h1>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Step 6 · Equity Curve &amp; Sync</span>
+          <span id="demoBadge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Sample Data Active</span>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">Micro E-mini Nasdaq-100 (<span class="text-slate-200 font-medium">MNQ</span> · $2.00/pt · $0.50/tick) · Saved locally in browser</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label for="accountSelect" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Account</label>
+        <select id="accountSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="50k_std">$50K Combine ($50 + $150 Act)</option>
+          <option value="50k_noact">$50K Combine ($85 No-Act)</option>
+          <option value="50k_xfa">$50K XFA (Standard &amp; Consistency)</option>
+          <option value="labs">$5K Topstep Labs ($79 · 4 Tries)</option>
+          <option value="general">$1.5K General Challenge ($99)</option>
+        </select>
+        <button id="clearDemoBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Clear All
+        </button>
+      </div>
+    </header>
+
+
+    <!-- Live Personal Rule Guardrails -->
+    <section id="ruleGuardrailBanner" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span id="guardrailDot" class="mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <div>
+          <div id="guardrailTitle" class="text-sm font-semibold text-white">Session Status: Active &amp; Within Rules</div>
+          <div id="guardrailSub" class="text-xs text-slate-400 mt-0.5">Prime Windows: 08:30–11:00 ET &amp; 18:00–21:30 ET · Daily Stop: -$500 (if DD &lt; $1.5K) or +$1,000–$1,500</div>
+        </div>
+      </div>
+      <div id="guardrailStats" class="text-xs font-mono-num text-slate-300 flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-1.5">
+      <button type="button" data-tab="journal" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 transition">
+        Journal &amp; Calendar
+      </button>
+      <button type="button" data-tab="edge" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
+        Edge &amp; Sizing Analyzer
+      </button>
+      <button type="button" data-tab="odds" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
+        Challenge Odds &amp; Value
+      </button>
+      <button type="button" data-tab="sync" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
+        TradingView, GitHub &amp; Obsidian
+      </button>
+    </nav>
+
+    <!-- Prop Firm Rule Metrics -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Net P&amp;L &amp; ROI</span>
+          <span id="metricRoiBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 tabular-nums">Fee: $200</span>
+        </div>
+        <div id="metricNetPnl" class="text-2xl font-bold tabular-nums mt-1">$0.00</div>
+        <div id="metricBalance" class="text-xs text-slate-400 tabular-nums mt-1">Balance: $50,000.00</div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span id="metricMllTitle" class="text-xs font-medium text-slate-400 uppercase tracking-wider">MLL Buffer (EOD)</span>
+          <span id="metricMllStatus" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Safe</span>
+        </div>
+        <div id="metricMllBuffer" class="text-2xl font-bold tabular-nums mt-1">$2,000.00</div>
+        <div id="metricMllLevel" class="text-xs text-slate-400 tabular-nums mt-1">Floor: $48,000.00</div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span id="metricTargetLabel" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Profit Target</span>
+          <span id="metricTargetPct" class="text-xs font-semibold text-slate-300 tabular-nums">0%</span>
+        </div>
+        <div id="metricTargetVal" class="text-2xl font-bold tabular-nums mt-1">$0 / $3,000</div>
+        <div class="w-full h-2 bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div id="metricTargetBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Consistency</span>
+          <span id="metricConsistencyLimit" class="text-xs text-slate-400">Max 55%</span>
+        </div>
+        <div id="metricConsistencyVal" class="text-2xl font-bold tabular-nums mt-1">0.0%</div>
+        <div id="metricConsistencySub" class="text-xs text-slate-400 tabular-nums mt-1">Best Day: $0.00</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: JOURNAL & CALENDAR -->
+    <div id="tab-journal" class="space-y-6">
+      <!-- TopstepX CSV Importer -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-semibold text-white">TopstepX CSV Import (Zero Typing · $0 Cost)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Export from TopstepX &rarr; <span class="text-slate-200">Trades</span> tab &rarr; CSV, then drop or select the file here.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="downloadSampleCsvBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Download Sample CSV
+          </button>
+          <label for="csvFileInput" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition">
+            Import TopstepX CSV
+          </label>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+          <button id="exportObsidianBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition">
+            Export Obsidian (.md)
+          </button>
+          <button id="exportJsonBtn" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Backup JSON
+          </button>
+          <label for="jsonFileInput" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition">
+            Restore JSON
+          </label>
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </section>
+      <div id="csvStatusBanner" class="hidden text-xs rounded-xl px-4 py-2.5 border"></div>
+
+      <!-- Main 2-Column Workspace: Trade Logger + Calendar Journal -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Quick MNQ Trade Logger -->
+        <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Log MNQ Trade</h2>
+            <span id="liveRrBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums">Est. P&amp;L: $0.00 · 0.00R</span>
+          </div>
+
+          <form id="tradeForm" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tradeDate" class="block text-xs font-medium text-slate-400 mb-1">Date</label>
+                <input id="tradeDate" type="date" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="tradeTime" class="block text-xs font-medium text-slate-400 mb-1">Time (ET)</label>
+                <input id="tradeTime" type="time" value="09:30" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Direction</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
+                  <button type="button" id="dirLongBtn" class="py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">Long</button>
+                  <button type="button" id="dirShortBtn" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Short</button>
+                </div>
+              </div>
+              <div>
+                <label for="tradeContracts" class="block text-xs font-medium text-slate-400 mb-1">MNQ Contracts</label>
+                <input id="tradeContracts" type="number" min="1" max="150" step="1" value="2" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label for="entryPrice" class="block text-xs font-medium text-slate-400 mb-1">Entry</label>
+                <input id="entryPrice" type="number" step="0.25" placeholder="21500.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="stopPrice" class="block text-xs font-medium text-slate-400 mb-1">Stop Loss</label>
+                <input id="stopPrice" type="number" step="0.25" placeholder="21480.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="exitPrice" class="block text-xs font-medium text-slate-400 mb-1">Exit / TP</label>
+                <input id="exitPrice" type="number" step="0.25" placeholder="21540.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label for="tradeModel" class="block text-xs font-medium text-slate-400 mb-1">Entry Model</label>
+                <select id="tradeModel" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="OTE">OTE (Fib Rejection / Acceptance)</option>
+                  <option value="ICT">ICT (SMT / OB / FVG / IFVG)</option>
+                  <option value="Mean Reversion">Fair Price Mean Reversion</option>
+                </select>
+              </div>
+              <div>
+                <label for="tradeFees" class="block text-xs font-medium text-slate-400 mb-1">Fees ($)</label>
+                <input id="tradeFees" type="number" step="0.01" min="0" value="2.60" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-800/60 border border-slate-700/80 rounded-xl px-3.5 py-2.5">
+              <div>
+                <div class="text-sm font-medium text-slate-200">Good Trade (Followed Rules)</div>
+                <div class="text-xs text-slate-400">Mark disciplined execution even on a loss</div>
+              </div>
+              <input id="goodTradeCheck" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
+            </div>
+
+            <div>
+              <label for="tradeNotes" class="block text-xs font-medium text-slate-400 mb-1">Notes (optional)</label>
+              <input id="tradeNotes" type="text" placeholder="e.g., 9:30 NY open displacement, 0.62 OTE + FVG" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div id="formError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+              Save Trade to Journal
+            </button>
+          </form>
+        </section>
+
+        <!-- Right: Monthly Calendar Journal -->
+        <section class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Monthly P&amp;L Calendar</h2>
+              <p id="calendarSummary" class="text-xs text-slate-400 mt-0.5">Click any day to filter trades below</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="prevMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700">&larr;</button>
+              <span id="calendarMonthLabel" class="text-sm font-semibold text-white min-w-[125px] text-center">December 2026</span>
+              <button id="nextMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-8 gap-1.5 text-center text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-1.5">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div class="text-sky-400">Week</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-8 gap-1.5 flex-1"></div>
+
+          <!-- Clickable Day Inspector -->
+          <div id="dayInspector" class="hidden mt-4 pt-4 border-t border-slate-800/90 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span id="dayInspectorTitle" class="text-xs font-mono-num font-bold uppercase tracking-wider text-sky-300"></span>
+                <span id="dayInspectorSub" class="ml-2 text-xs text-slate-400"></span>
+              </div>
+              <button id="closeInspectorBtn" type="button" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Clear Day</button>
+            </div>
+            <div id="dayInspectorList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Trade Log Table -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Logged Trades</h2>
+            <p id="filterLabel" class="text-xs text-slate-400">Showing all trades</p>
+          </div>
+          <button id="showAllTradesBtn" type="button" class="hidden self-start sm:self-auto text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            Show All Days
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pr-3">Date / Time</th>
+                <th class="py-2.5 px-3">Side &amp; Qty</th>
+                <th class="py-2.5 px-3">Entry &rarr; Exit (SL)</th>
+                <th class="py-2.5 px-3">Model &amp; Quality</th>
+                <th class="py-2.5 px-3">R:R</th>
+                <th class="py-2.5 px-3 text-right">Net P&amp;L</th>
+                <th class="py-2.5 pl-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tradeTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: EDGE & SIZING ANALYZER -->
+    <div id="tab-edge" class="hidden space-y-6">
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Overall Expectancy (EV)</div>
+          <div id="edgeOverallEv" class="text-2xl font-bold tabular-nums mt-1 text-white">$0.00 / trade</div>
+          <div id="edgeWinRate" class="text-xs text-slate-400 mt-1">Win Rate: 0% · Avg R:R: 0.00R</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Recommended MNQ Size</div>
+          <div id="edgeRecSize" class="text-2xl font-bold tabular-nums mt-1 text-emerald-400">2 MNQ</div>
+          <div id="edgeRecNote" class="text-xs text-slate-400 mt-1">Based on 5%–10% of remaining DD buffer</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Best Edge Found</div>
+          <div id="edgeBestCombo" class="text-xl font-bold mt-1 text-sky-400">—</div>
+          <div id="edgeBestSub" class="text-xs text-slate-400 mt-1">Log or import more trades to refine</div>
+        </div>
+      </section>
+
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Equity Curve vs. Drawdown Floor</h2>
+            <p class="text-xs text-slate-400">Daily closing balance against your trailing EOD / Static MLL floor</p>
+          </div>
+        </div>
+        <div class="relative h-72">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <h2 class="text-base font-semibold text-white mb-3">Performance by Entry Model</h2>
+          <div id="modelBreakdown" class="space-y-3"></div>
+        </section>
+
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <h2 class="text-base font-semibold text-white mb-3">Performance by Time of Day (ET)</h2>
+          <div id="sessionBreakdown" class="space-y-3"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 3: CHALLENGE ODDS & VALUE -->
+    <div id="tab-odds" class="hidden space-y-6">
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Challenge Value &amp; Pass Probability Estimator</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Uses your logged Win Rate &amp; R:R (or adjust below) to estimate pass odds and true cost per funded account.</p>
+          </div>
+          <button id="syncFromLogBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">
+            Use My Logged Stats
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="simWinRate" class="block text-xs font-medium text-slate-400 mb-1">Win Rate (%)</label>
+            <input id="simWinRate" type="number" min="10" max="90" step="1" value="55" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
+          </div>
+          <div>
+            <label for="simAvgRr" class="block text-xs font-medium text-slate-400 mb-1">Avg Win / Loss (R:R)</label>
+            <input id="simAvgRr" type="number" min="0.5" max="5" step="0.1" value="1.2" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
+          </div>
+          <div>
+            <label for="simRiskPct" class="block text-xs font-medium text-slate-400 mb-1">Risk per Trade (% of DD)</label>
+            <input id="simRiskPct" type="number" min="2" max="50" step="1" value="10" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tabular-nums" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pr-3">Challenge</th>
+                <th class="py-2.5 px-3">Fee Structure</th>
+                <th class="py-2.5 px-3">DD / Target</th>
+                <th class="py-2.5 px-3">Est. Pass %</th>
+                <th class="py-2.5 px-3">Expected Cost / Pass</th>
+                <th class="py-2.5 pl-3">Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="oddsTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: TRADINGVIEW, GITHUB & OBSIDIAN SYNC -->
+    <div id="tab-sync" class="hidden space-y-6">
+      <!-- GitHub trades.json Auto-Sync -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">GitHub <code class="text-emerald-300">trades.json</code> Auto-Sync (Phone &amp; Desktop)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Paste your raw GitHub file URL (e.g. <code class="text-slate-300">https://raw.githubusercontent.com/cjpadtha/topstep-mnq-journal/main/trades.json</code>) to pull webhook trades automatically.</p>
+          </div>
+          <button id="syncGithubBtn" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+            Sync Now
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input id="githubSyncUrl" type="url" placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/trades.json" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="githubAutoLoad" type="checkbox" class="w-4 h-4 accent-sky-500 rounded" />
+            Auto-load on open
+          </label>
+        </div>
+        <div id="githubSyncStatus" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+      </section>
+
+      <!-- Quick Paste TradingView Alert JSON -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Quick Import from TradingView Alert JSON</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Paste a JSON alert from the Pine Script below to log a trade without typing entry, SL, or TP.</p>
+          </div>
+          <button id="importAlertJsonBtn" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            Import Alert JSON
+          </button>
+        </div>
+        <textarea id="alertJsonInput" rows="2" placeholder='{"date":"2026-12-13","time":"09:35","dir":"Long","contracts":2,"entry":21500,"sl":21480,"exit":21540,"model":"OTE"}' class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <div id="alertJsonStatus" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pine Script v6 -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">1. TradingView Pine Script v6</h2>
+              <p class="text-xs text-slate-400">Works on your Essential plan (enable 2FA for webhooks)</p>
+            </div>
+            <button id="copyPineBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">
+              Copy Pine Script
+            </button>
+          </div>
+          <pre id="pineCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-72">//@version=6
+indicator("Topstep MNQ Trade Logger", overlay=true)
+
+dirInput = input.string("Long", "Direction", options=["Long", "Short"])
+qtyInput = input.int(2, "MNQ Contracts", minval=1, maxval=50)
+modelInput = input.string("OTE", "Entry Model", options=["OTE", "ICT", "Mean Reversion"])
+entryPrice = input.price(21500.0, "Entry Price")
+slPrice = input.price(21480.0, "Stop Loss")
+tpPrice = input.price(21540.0, "Take Profit / Exit")
+fireAlert = input.bool(false, "Trigger Log Alert Now")
+
+plot(entryPrice, "Entry", color=color.new(color.sky, 0), linewidth=2)
+plot(slPrice, "Stop Loss", color=color.new(color.red, 0), linewidth=1)
+plot(tpPrice, "Take Profit", color=color.new(color.green, 0), linewidth=1)
+
+if fireAlert and barstate.islast
+    d = str.format("{0,date,yyyy-MM-dd}", time)
+    t = str.format("{0,time,HH:mm}", time)
+    payload = '{"date":"' + d + '","time":"' + t + '","dir":"' + dirInput + '","contracts":' + str.tostring(qtyInput) + ',"entry":' + str.tostring(entryPrice) + ',"sl":' + str.tostring(slPrice) + ',"exit":' + str.tostring(tpPrice) + ',"model":"' + modelInput + '"}'
+    alert(payload, alert.freq_once_per_bar)</pre>
+        </section>
+
+        <!-- Cloudflare Worker + GitHub + Obsidian -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">2. Free GitHub Webhook Bridge</h2>
+              <p class="text-xs text-slate-400">Cloudflare Worker (Free) &rarr; appends to <code class="text-slate-200">trades.json</code> in GitHub</p>
+            </div>
+            <button id="copyWorkerBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+              Copy Worker JS
+            </button>
+          </div>
+          <pre id="workerCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-72">export default {
+  async fetch(request, env) {
+    if (request.method !== "POST") return new Response("OK", { status: 200 });
+    const trade = await request.json();
+    const url = `https://api.github.com/repos/${env.GH_OWNER}/${env.GH_REPO}/contents/trades.json`;
+    const headers = {
+      Authorization: `Bearer ${env.GH_TOKEN}`,
+      "User-Agent": "topstep-mnq-logger",
+      Accept: "application/vnd.github+json"
+    };
+    const res = await fetch(url, { headers });
+    let list = [], sha = undefined;
+    if (res.ok) {
+      const data = await res.json();
+      sha = data.sha;
+      list = JSON.parse(atob(data.content));
+    }
+    list.push({ id: "tv-" + Date.now(), fees: 2.6, goodTrade: true, ...trade });
+    const body = JSON.stringify({
+      message: `Log MNQ trade ${trade.date || ""}`,
+      content: btoa(JSON.stringify(list, null, 2)),
+      sha
+    });
+    await fetch(url, { method: "PUT", headers, body });
+    return new Response("Logged", { status: 200 });
+  }
+};</pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MNQ_DOLLAR_PER_POINT = 2.0;
+    const STORAGE_KEY = 'topstep_mnq_logger_v2';
+
+    const ACCOUNTS = {
+      '50k_std':   { label: '$50K Standard ($50+$150)', startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 200, maxMicros: 50 },
+      '50k_noact': { label: '$50K No-Act ($85)',       startBalance: 50000, mll: 2000, target: 3000, consistencyCap: 0.55, isXfa: false, isStatic: false, lockAt: 50000, fee: 85,  maxMicros: 50 },
+      '50k_xfa':   { label: '$50K XFA',                startBalance: 0,     mll: 2000, target: null, consistencyCap: 0.40, isXfa: true,  isStatic: false, lockAt: 0,     fee: 200, maxMicros: 50 },
+      'labs':      { label: '$5K Topstep Labs ($79)',  startBalance: 5000,  mll: 300,  target: 600,  consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 4700,  fee: 79,  maxMicros: 20 },
+      'general':   { label: '$1.5K General ($99)',     startBalance: 1500,  mll: 500,  target: 1500, consistencyCap: null, isXfa: false, isStatic: true,  lockAt: 1000,  fee: 99,  maxMicros: 20 }
+    };
+
+    const DEMO_TRADES = [
+      { id: 'demo-1', date: '2026-12-08', time: '09:34', dir: 'Long',  contracts: 2, entry: 21420.00, sl: 21395.00, exit: 21470.00, fees: 2.60, model: 'OTE', goodTrade: true,  notes: '9:30 NY open sweep + 0.62 OTE rejection' },
+      { id: 'demo-2', date: '2026-12-10', time: '09:42', dir: 'Short', contracts: 2, entry: 21580.00, sl: 21605.00, exit: 21555.00, fees: 2.60, model: 'ICT', goodTrade: true,  notes: 'ES/NQ SMT + bearish IFVG retest' },
+      { id: 'demo-3', date: '2026-12-11', time: '10:55', dir: 'Long',  contracts: 3, entry: 21510.00, sl: 21490.00, exit: 21490.00, fees: 3.90, model: 'Mean Reversion', goodTrade: false, notes: 'Entered early before BOS confirmation' }
+    ];
+
+    let state = {
+      accountKey: '50k_noact',
+      trades: [],
+      isDemo: false,
+      calYear: 2026,
+      calMonth: 11,
+      selectedDate: null,
+      direction: 'Long',
+      activeTab: 'journal'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('topstep_mnq_logger_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.trades)) {
+            state.trades = parsed.trades.map(t => ({ ...t, fees: typeof t.fees === 'number' ? t.fees : 0 }));
+            state.accountKey = ACCOUNTS[parsed.accountKey] ? parsed.accountKey : '50k_noact';
+            state.isDemo = Boolean(parsed.isDemo);
+            return;
+          }
+        }
+      } catch (e) {}
+      state.trades = DEMO_TRADES.slice();
+      state.isDemo = true;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          accountKey: state.accountKey,
+          trades: state.trades,
+          isDemo: state.isDemo
+        }));
+      } catch (e) {}
+    }
+
+    function calcTradeStats(t) {
+      const pts = t.dir === 'Long' ? (t.exit - t.entry) : (t.entry - t.exit);
+      const riskPts = t.sl && t.sl !== t.entry ? Math.abs(t.entry - t.sl) : 20;
+      const grossPnl = typeof t.rawPnl === 'number' ? t.rawPnl : (pts * MNQ_DOLLAR_PER_POINT * t.contracts);
+      const fees = typeof t.fees === 'number' ? t.fees : 0;
+      const pnl = grossPnl - fees;
+      const riskDollars = riskPts * MNQ_DOLLAR_PER_POINT * t.contracts;
+      const rr = riskDollars > 0 ? (pnl / riskDollars) : 0;
+      return { pts, pnl, grossPnl, riskDollars, riskPts, rr };
+    }
+
+    function fmtMoney(val, showSign = false) {
+      const abs = Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val < 0) return `-$${abs}`;
+      if (showSign && val > 0) return `+$${abs}`;
+      return `$${abs}`;
+    }
+
+    function getSessionWindow(timeStr) {
+      if (!timeStr) return 'Other';
+      const [hh, mm] = timeStr.split(':').map(Number);
+      const mins = hh * 60 + mm;
+      if (mins >= 570 && mins < 630) return '09:30–10:30 NY Open';
+      if (mins >= 630 && mins < 720) return '10:30–12:00 Mid-AM';
+      if (mins >= 720 && mins < 840) return '12:00–14:00 Lunch';
+      if (mins >= 840 && mins <= 960) return '14:00–16:00 PM Close';
+      return 'Overnight / Pre-Mkt';
+    }
+
+    function computeAccountMetrics() {
+      const acct = ACCOUNTS[state.accountKey];
+      const byDay = {};
+      let netPnl = 0;
+
+      state.trades.forEach(t => {
+        const { pnl } = calcTradeStats(t);
+        netPnl += pnl;
+        if (!byDay[t.date]) byDay[t.date] = { pnl: 0, count: 0, allGood: true };
+        byDay[t.date].pnl += pnl;
+        byDay[t.date].count += 1;
+        if (!t.goodTrade) byDay[t.date].allGood = false;
+      });
+
+      const sortedDays = Object.keys(byDay).sort();
+      let runningBal = acct.startBalance;
+      let highestEod = acct.startBalance;
+      let bestDayPnl = 0;
+      let winningDays150 = 0;
+
+      sortedDays.forEach(d => {
+        runningBal += byDay[d].pnl;
+        if (runningBal > highestEod) highestEod = runningBal;
+        if (byDay[d].pnl > bestDayPnl) bestDayPnl = byDay[d].pnl;
+        if (byDay[d].pnl >= 150) winningDays150 += 1;
+      });
+
+      const mllFloor = acct.isStatic
+        ? (acct.startBalance - acct.mll)
+        : Math.min(acct.lockAt, highestEod - acct.mll);
+      const mllBuffer = runningBal - mllFloor;
+      const consistencyPct = netPnl > 0 ? (bestDayPnl / netPnl) * 100 : 0;
+
+      return { acct, byDay, netPnl, runningBal, mllFloor, mllBuffer, bestDayPnl, consistencyPct, winningDays150 };
+    }
+
+    function updateLivePreview() {
+      const contracts = parseFloat(document.getElementById('tradeContracts').value) || 0;
+      const entry = parseFloat(document.getElementById('entryPrice').value);
+      const sl = parseFloat(document.getElementById('stopPrice').value);
+      const exit = parseFloat(document.getElementById('exitPrice').value);
+      const fees = parseFloat(document.getElementById('tradeFees').value) || 0;
+      const badge = document.getElementById('liveRrBadge');
+
+      if (!isNaN(entry) && !isNaN(sl) && !isNaN(exit) && contracts > 0) {
+        const { pnl, rr } = calcTradeStats({ dir: state.direction, contracts, entry, sl, exit, fees });
+        badge.textContent = `Est. Net: ${fmtMoney(pnl, true)} · ${rr.toFixed(2)}R`;
+        badge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg tabular-nums ${
+          pnl >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+        }`;
+      } else {
+        badge.textContent = 'Est. P&L: $0.00 · 0.00R';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 tabular-nums';
+      }
+    }
+
+    function setDirection(dir) {
+      state.direction = dir;
+      const longBtn = document.getElementById('dirLongBtn');
+      const shortBtn = document.getElementById('dirShortBtn');
+      if (dir === 'Long') {
+        longBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
+        shortBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      } else {
+        shortBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 transition';
+        longBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      }
+      updateLivePreview();
+    }
+
+
+    function isPrimeWindow(timeStr) {
+      if (!timeStr) return false;
+      const [hh, mm] = timeStr.split(':').map(Number);
+      const mins = hh * 60 + mm;
+      const morning = mins >= 510 && mins <= 660;   // 08:30 - 11:00 ET
+      const evening = mins >= 1080 && mins <= 1290; // 18:00 - 21:30 ET
+      return morning || evening;
+    }
+
+    function auditTradeRules(t, prevTrade) {
+      const flags = [];
+      const stats = calcTradeStats(t);
+      if (!t.sl || t.sl === t.entry) flags.push('No SL');
+      if (!isPrimeWindow(t.time)) flags.push('Outside Window');
+      if (Math.abs(stats.pts) < 10 && Math.abs(stats.rr) < 0.8 && !(t.notes || '').toLowerCase().includes('tp')) {
+        flags.push('Mini Scalp');
+      }
+      if (prevTrade) {
+        const prevStats = calcTradeStats(prevTrade);
+        if (prevTrade.date === t.date && prevStats.pnl < 0 && t.contracts >= prevTrade.contracts * 2) {
+          flags.push('Revenge Size');
+        }
+      }
+      return flags;
+    }
+
+    function renderGuardrailBanner(m) {
+      const targetDate = state.selectedDate || '2026-12-13';
+      const dayInfo = m.byDay[targetDate] || { pnl: 0, count: 0 };
+      const banner = document.getElementById('ruleGuardrailBanner');
+      const dot = document.getElementById('guardrailDot');
+      const title = document.getElementById('guardrailTitle');
+      const sub = document.getElementById('guardrailSub');
+      const statsEl = document.getElementById('guardrailStats');
+
+      let status = 'ok';
+      let msg = `Session (${targetDate}): Active & Within Rules`;
+      let detail = 'Prime Windows: 08:30–11:00 ET & 18:00–21:30 ET · Full trades with SL · No revenge sizing';
+
+      if (dayInfo.pnl <= -500 && m.mllBuffer < 1500) {
+        status = 'stop';
+        msg = `STOP FOR THE DAY (${targetDate}): Down ${fmtMoney(dayInfo.pnl)} & DD Buffer < $1,500`;
+        detail = 'Protect your remaining drawdown. Lock platform until next session.';
+      } else if (dayInfo.pnl >= 1000) {
+        status = 'lock';
+        msg = `PROFIT LOCK (${targetDate}): Up ${fmtMoney(dayInfo.pnl, true)} (+$1,000–$1,500 Goal)`;
+        detail = 'Consider stopping for the day to protect Consistency % and gains.';
+      } else if (m.mllBuffer < 1000) {
+        status = 'warn';
+        msg = `LOW BUFFER WARNING: Only ${fmtMoney(m.mllBuffer)} left to MLL`;
+        detail = 'Size down to 1–2 MNQ and stop immediately if down -$500.';
+      }
+
+      if (status === 'stop') {
+        banner.className = 'bg-rose-950/40 border border-rose-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+      } else if (status === 'lock') {
+        banner.className = 'bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+      } else if (status === 'warn') {
+        banner.className = 'bg-amber-950/40 border border-amber-500/50 rounded-2xl p-4 flex flex-col md:flex-row md:flex-row md:items-center md:justify-between gap-3';
+        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+      } else {
+        banner.className = 'bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+        dot.className = 'mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+      }
+
+      title.textContent = msg;
+      sub.textContent = detail;
+      statsEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">Day P&amp;L: ${fmtMoney(dayInfo.pnl, true)}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700">DD Buffer: ${fmtMoney(m.mllBuffer)}</span>
+      `;
+    }
+
+
+    let equityChartInstance = null;
+
+    function renderEquityChart(m) {
+      const canvas = document.getElementById('equityChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const sortedDays = Object.keys(m.byDay).sort();
+      const labels = ['Start'];
+      const balData = [m.acct.startBalance];
+      const floorData = [m.acct.isStatic ? (m.acct.startBalance - m.acct.mll) : (m.acct.startBalance - m.acct.mll)];
+
+      let bal = m.acct.startBalance;
+      let high = m.acct.startBalance;
+      sortedDays.forEach(d => {
+        bal += m.byDay[d].pnl;
+        if (bal > high) high = bal;
+        const fl = m.acct.isStatic ? (m.acct.startBalance - m.acct.mll) : Math.min(m.acct.lockAt, high - m.acct.mll);
+        labels.push(d.slice(5));
+        balData.push(Number(bal.toFixed(2)));
+        floorData.push(Number(fl.toFixed(2)));
+      });
+
+      if (equityChartInstance) equityChartInstance.destroy();
+      equityChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Account Balance',
+              data: balData,
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.12)',
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3
+            },
+            {
+              label: 'Drawdown Floor (MLL)',
+              data: floorData,
+              borderColor: '#fb7185',
+              borderDash: [5, 5],
+              fill: false,
+              tension: 0.1,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } }
+          }
+        }
+      });
+    }
+
+    async function syncFromGithubUrl(silent = false) {
+      const url = document.getElementById('githubSyncUrl').value.trim();
+      const status = document.getElementById('githubSyncStatus');
+      if (!url) return;
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const arr = await res.json();
+        if (!Array.isArray(arr)) throw new Error('Expected JSON array');
+        state.trades = arr;
+        state.isDemo = false;
+        saveState();
+        render();
+        if (!silent) {
+          status.textContent = `Synced ${arr.length} trade${arr.length === 1 ? '' : 's'} from GitHub!`;
+          status.className = 'text-xs rounded-xl px-3 py-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+          status.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (!silent) {
+          status.textContent = 'Could not fetch trades.json. Make sure it is a public raw.githubusercontent.com URL or valid JSON array.';
+          status.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+          status.classList.remove('hidden');
+        }
+      }
+    }
+
+    function renderMetrics(m) {
+      document.getElementById('demoBadge').classList.toggle('hidden', !state.isDemo);
+      document.getElementById('accountSelect').value = state.accountKey;
+
+      const netEl = document.getElementById('metricNetPnl');
+      netEl.textContent = fmtMoney(m.netPnl, true);
+      netEl.className = `text-2xl font-bold tabular-nums mt-1 ${m.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('metricBalance').textContent = `Balance: ${fmtMoney(m.runningBal)} · Net ROI: ${fmtMoney(m.netPnl - m.acct.fee, true)}`;
+      document.getElementById('metricRoiBadge').textContent = `Fee: $${m.acct.fee}`;
+
+      document.getElementById('metricMllTitle').textContent = m.acct.isStatic ? 'Static DD Buffer' : 'MLL Buffer (EOD)';
+      const bufEl = document.getElementById('metricMllBuffer');
+      bufEl.textContent = fmtMoney(m.mllBuffer);
+      bufEl.className = `text-2xl font-bold tabular-nums mt-1 ${m.mllBuffer > 0 ? 'text-white' : 'text-rose-400'}`;
+      document.getElementById('metricMllLevel').textContent = `Floor: ${fmtMoney(m.mllFloor)}`;
+
+      const mllBadge = document.getElementById('metricMllStatus');
+      if (m.mllBuffer <= 0) {
+        mllBadge.textContent = 'Breached';
+        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+      } else if (m.mllBuffer < m.acct.mll * 0.35) {
+        mllBadge.textContent = 'Caution';
+        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+      } else {
+        mllBadge.textContent = 'Safe';
+        mllBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400';
+      }
+
+      const targetLabel = document.getElementById('metricTargetLabel');
+      const targetVal = document.getElementById('metricTargetVal');
+      const targetPct = document.getElementById('metricTargetPct');
+      const targetBar = document.getElementById('metricTargetBar');
+
+      if (!m.acct.isXfa) {
+        const effTarget = (m.acct.consistencyCap && m.bestDayPnl > m.acct.target * m.acct.consistencyCap)
+          ? Math.ceil(m.bestDayPnl / m.acct.consistencyCap)
+          : m.acct.target;
+        const pct = Math.max(0, Math.min(100, (m.netPnl / effTarget) * 100));
+        targetLabel.textContent = 'Profit Target';
+        targetVal.textContent = `${fmtMoney(m.netPnl)} / ${fmtMoney(effTarget)}`;
+        targetPct.textContent = `${pct.toFixed(0)}%`;
+        targetBar.style.width = `${pct}%`;
+      } else {
+        const pct = Math.min(100, (m.winningDays150 / 5) * 100);
+        targetLabel.textContent = 'XFA Payout Days ($150+)';
+        targetVal.textContent = `${m.winningDays150} / 5 days`;
+        targetPct.textContent = `${pct.toFixed(0)}%`;
+        targetBar.style.width = `${pct}%`;
+      }
+
+      const consEl = document.getElementById('metricConsistencyVal');
+      if (m.acct.consistencyCap === null) {
+        document.getElementById('metricConsistencyLimit').textContent = 'No Rule';
+        consEl.textContent = 'N/A';
+        consEl.className = 'text-2xl font-bold tabular-nums mt-1 text-emerald-400';
+        document.getElementById('metricConsistencySub').textContent = `Best Day: ${fmtMoney(m.bestDayPnl)}`;
+      } else {
+        const limitPct = Math.round(m.acct.consistencyCap * 100);
+        document.getElementById('metricConsistencyLimit').textContent = `Max ${limitPct}%`;
+        consEl.textContent = `${m.consistencyPct.toFixed(1)}%`;
+        consEl.className = `text-2xl font-bold tabular-nums mt-1 ${
+          m.consistencyPct > limitPct ? 'text-amber-400' : 'text-white'
+        }`;
+        document.getElementById('metricConsistencySub').textContent = `Best Day: ${fmtMoney(m.bestDayPnl)}`;
+      }
+    }
+
+    function renderDayInspector(m) {
+      const box = document.getElementById('dayInspector');
+      const title = document.getElementById('dayInspectorTitle');
+      const sub = document.getElementById('dayInspectorSub');
+      const list = document.getElementById('dayInspectorList');
+
+      if (!state.selectedDate) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const dayTrades = state.trades
+        .filter(t => t.date === state.selectedDate)
+        .sort((a, b) => a.time.localeCompare(b.time));
+      const dayInfo = m.byDay[state.selectedDate];
+
+      box.classList.remove('hidden');
+      title.textContent = state.selectedDate;
+      sub.textContent = dayInfo
+        ? `${dayInfo.count} trade${dayInfo.count > 1 ? 's' : ''} · Net ${fmtMoney(dayInfo.pnl, true)}`
+        : 'No trades logged';
+
+      if (dayTrades.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-500 py-2">No trades on this date.</div>';
+        return;
+      }
+
+      list.innerHTML = dayTrades.map(t => {
+        const { pnl, rr } = calcTradeStats(t);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="font-mono-num text-slate-400">${t.time}</span>
+              <span class="font-semibold px-1.5 py-0.5 rounded ${t.dir === 'Long' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${t.dir} ${t.contracts}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">${t.model}</span>
+              <span class="font-mono-num text-slate-400">${t.entry.toFixed(2)} &rarr; ${t.exit.toFixed(2)}</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono-num">
+              <span class="${rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rr.toFixed(2)}R</span>
+              <span class="font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(pnl, true)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCalendar(m) {
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('calendarMonthLabel').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+
+      const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+      const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      let monthPnl = 0;
+      let activeDays = 0;
+      let weekPnl = 0;
+      let weekTrades = 0;
+      let weekNum = 1;
+      let colIdx = 0;
+
+      const appendWeekCell = () => {
+        const wCell = document.createElement('div');
+        const hasTrades = weekTrades > 0;
+        wCell.className = `rounded-lg border p-1.5 min-h-[62px] flex flex-col justify-between text-right ${
+          !hasTrades
+            ? 'bg-slate-950/60 border-slate-800/50 text-slate-600'
+            : weekPnl >= 0
+              ? 'bg-emerald-500/10 border-emerald-500/40'
+              : 'bg-rose-500/10 border-rose-500/40'
+        }`;
+        wCell.innerHTML = `
+          <div class="text-[10px] font-mono-num uppercase text-sky-400">W${weekNum}</div>
+          ${hasTrades ? `
+            <div>
+              <div class="text-[11px] font-bold font-mono-num ${weekPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(weekPnl, true)}</div>
+              <div class="text-[9px] text-slate-400 font-mono-num">${weekTrades} tr</div>
+            </div>
+          ` : '<div class="text-[10px] text-slate-600 font-mono-num">$0</div>'}
+        `;
+        grid.appendChild(wCell);
+        weekPnl = 0;
+        weekTrades = 0;
+        weekNum += 1;
+      };
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-lg bg-slate-950/40 border border-slate-800/30 min-h-[62px]';
+        grid.appendChild(empty);
+        colIdx += 1;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mm = String(state.calMonth + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const dateStr = `${state.calYear}-${mm}-${dd}`;
+        const info = m.byDay[dateStr];
+        const isSelected = state.selectedDate === dateStr;
+
+        if (info) {
+          monthPnl += info.pnl;
+          activeDays += 1;
+          weekPnl += info.pnl;
+          weekTrades += info.count;
+        }
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        let bgClass = 'bg-slate-900/70 border-slate-800 hover:border-slate-600';
+        if (info) {
+          bgClass = info.pnl >= 0
+            ? 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-400'
+            : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-400';
+        }
+        if (isSelected) bgClass += ' ring-2 ring-sky-400';
+
+        cell.className = `rounded-lg border p-1.5 min-h-[62px] flex flex-col justify-between text-left transition cursor-pointer ${bgClass}`;
+        cell.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[11px] font-medium text-slate-400 font-mono-num">${day}</span>
+            ${info ? `<span class="text-[10px]" title="${info.allGood ? 'All trades followed rules' : 'Rule break logged'}">${info.allGood ? '★' : '•'}</span>` : ''}
+          </div>
+          ${info ? `
+            <div>
+              <div class="text-[11px] font-bold font-mono-num ${info.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtMoney(info.pnl, true)}</div>
+              <div class="text-[9px] text-slate-400 font-mono-num">${info.count} tr</div>
+            </div>
+          ` : '<div class="text-[10px] text-slate-700 font-mono-num">—</div>'}
+        `;
+        cell.addEventListener('click', () => {
+          state.selectedDate = state.selectedDate === dateStr ? null : dateStr;
+          render();
+        });
+        grid.appendChild(cell);
+        colIdx += 1;
+
+        if (colIdx === 7) {
+          appendWeekCell();
+          colIdx = 0;
+        }
+      }
+
+      if (colIdx > 0) {
+        for (let k = colIdx; k < 7; k++) {
+          const empty = document.createElement('div');
+          empty.className = 'rounded-lg bg-slate-950/40 border border-slate-800/30 min-h-[62px]';
+          grid.appendChild(empty);
+        }
+        appendWeekCell();
+      }
+
+      document.getElementById('calendarSummary').textContent =
+        `${activeDays} active day${activeDays === 1 ? '' : 's'} · Month P&L: ${fmtMoney(monthPnl, true)}`;
+      renderDayInspector(m);
+    }
+
+    function renderTradeTable() {
+      const tbody = document.getElementById('tradeTableBody');
+      const filterLabel = document.getElementById('filterLabel');
+      const showAllBtn = document.getElementById('showAllTradesBtn');
+
+      const visible = state.selectedDate
+        ? state.trades.filter(t => t.date === state.selectedDate)
+        : state.trades.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+      if (state.selectedDate) {
+        filterLabel.textContent = `Showing trades for ${state.selectedDate}`;
+        showAllBtn.classList.remove('hidden');
+      } else {
+        filterLabel.textContent = `Showing all ${visible.length} trade${visible.length === 1 ? '' : 's'}`;
+        showAllBtn.classList.add('hidden');
+      }
+
+      if (visible.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-sm">No trades logged for this selection yet.</td></tr>`;
+        return;
+      }
+
+      const chrono = state.trades.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      tbody.innerHTML = visible.map(t => {
+        const idx = chrono.findIndex(x => x.id === t.id);
+        const flags = auditTradeRules(t, idx > 0 ? chrono[idx - 1] : null);
+        const { pnl, rr } = calcTradeStats(t);
+        const sideBadge = t.dir === 'Long'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 pr-3 align-top">
+              <div class="font-medium text-slate-200 tabular-nums">${t.date}</div>
+              <div class="text-xs text-slate-400 tabular-nums">${t.time} ET</div>
+            </td>
+            <td class="py-3 px-3 align-top">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${sideBadge}">${t.dir} ${t.contracts} MNQ</span>
+            </td>
+            <td class="py-3 px-3 align-top tabular-nums text-xs text-slate-300">
+              <div>${t.entry.toFixed(2)} &rarr; ${t.exit.toFixed(2)}</div>
+              <div class="text-slate-500">SL: ${t.sl ? t.sl.toFixed(2) : '—'} · Fee: $${(t.fees || 0).toFixed(2)}</div>
+            </td>
+            <td class="py-3 px-3 align-top">
+              <select data-model-id="${t.id}" class="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-2 py-1">
+                <option value="OTE" ${t.model === 'OTE' ? 'selected' : ''}>OTE</option>
+                <option value="ICT" ${t.model === 'ICT' ? 'selected' : ''}>ICT</option>
+                <option value="Mean Reversion" ${t.model === 'Mean Reversion' ? 'selected' : ''}>Mean Reversion</option>
+              </select>
+              <button type="button" data-good-id="${t.id}" class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full cursor-pointer ${t.goodTrade ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
+                ${t.goodTrade ? 'Good Trade' : 'Rule Break'}
+              </button>
+              ${flags.map(f => `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">${f}</span>`).join('')}
+              ${t.notes ? `<div class="text-xs text-slate-400 mt-1 max-w-[220px] truncate" title="${t.notes.replace(/"/g, '&quot;')}">${t.notes}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 align-top tabular-nums text-xs font-semibold ${rr >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rr.toFixed(2)}R</td>
+            <td class="py-3 px-3 align-top text-right tabular-nums font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(pnl, true)}</td>
+            <td class="py-3 pl-3 align-top text-right">
+              <button type="button" data-delete-id="${t.id}" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function summarizeGroup(trades) {
+      if (trades.length === 0) return null;
+      let wins = 0, totalPnl = 0, totalR = 0, avgRiskPts = 0;
+      trades.forEach(t => {
+        const s = calcTradeStats(t);
+        if (s.pnl > 0) wins += 1;
+        totalPnl += s.pnl;
+        totalR += s.rr;
+        avgRiskPts += s.riskPts;
+      });
+      return {
+        count: trades.length,
+        winRate: (wins / trades.length) * 100,
+        evDollars: totalPnl / trades.length,
+        evR: totalR / trades.length,
+        totalPnl,
+        avgRiskPts: avgRiskPts / trades.length
+      };
+    }
+
+    function renderEdgeAnalyzer(m) {
+      const all = summarizeGroup(state.trades);
+      if (!all) {
+        document.getElementById('edgeOverallEv').textContent = '$0.00 / trade';
+        document.getElementById('edgeWinRate').textContent = 'Log or import trades to calculate EV';
+        document.getElementById('edgeRecSize').textContent = '1–2 MNQ';
+        document.getElementById('edgeBestCombo').textContent = '—';
+        document.getElementById('modelBreakdown').innerHTML = '<div class="text-sm text-slate-500">No trades yet.</div>';
+        document.getElementById('sessionBreakdown').innerHTML = '<div class="text-sm text-slate-500">No trades yet.</div>';
+        return;
+      }
+
+      document.getElementById('edgeOverallEv').textContent = `${fmtMoney(all.evDollars, true)} / trade`;
+      document.getElementById('edgeOverallEv').className = `text-2xl font-bold tabular-nums mt-1 ${all.evDollars >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('edgeWinRate').textContent = `Win Rate: ${all.winRate.toFixed(1)}% · Avg EV: ${all.evR.toFixed(2)}R (${all.count} trades)`;
+
+      // Recommended MNQ sizing: 5% conservative to 10% standard of current DD buffer
+      const safeRiskDollars = Math.max(20, m.mllBuffer * 0.08);
+      const stopCostPerMnq = Math.max(10, all.avgRiskPts * MNQ_DOLLAR_PER_POINT);
+      const recContracts = Math.max(1, Math.min(m.acct.maxMicros, Math.floor(safeRiskDollars / stopCostPerMnq)));
+      document.getElementById('edgeRecSize').textContent = `${recContracts} MNQ`;
+      document.getElementById('edgeRecNote').textContent = `8% of $${Math.round(m.mllBuffer)} buffer ($${Math.round(safeRiskDollars)} risk ÷ ${all.avgRiskPts.toFixed(1)} pt avg SL)`;
+
+      const models = ['OTE', 'ICT', 'Mean Reversion'];
+      let bestLabel = '—', bestEv = -Infinity;
+
+      document.getElementById('modelBreakdown').innerHTML = models.map(mod => {
+        const g = summarizeGroup(state.trades.filter(t => t.model === mod));
+        if (!g) return `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 flex justify-between text-xs text-slate-500"><span>${mod}</span><span>0 trades</span></div>`;
+        if (g.evDollars > bestEv) { bestEv = g.evDollars; bestLabel = `${mod} (${fmtMoney(g.evDollars, true)}/trade)`; }
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-white">${mod}</div>
+              <div class="text-xs text-slate-400">${g.count} trades · ${g.winRate.toFixed(0)}% Win Rate · ${g.evR.toFixed(2)}R EV</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="text-sm font-bold ${g.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(g.totalPnl, true)}</div>
+              <div class="text-xs text-slate-400">${fmtMoney(g.evDollars, true)} / tr</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const sessions = ['09:30–10:30 NY Open', '10:30–12:00 Mid-AM', '12:00–14:00 Lunch', '14:00–16:00 PM Close', 'Overnight / Pre-Mkt'];
+      document.getElementById('sessionBreakdown').innerHTML = sessions.map(ses => {
+        const g = summarizeGroup(state.trades.filter(t => getSessionWindow(t.time) === ses));
+        if (!g) return `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 flex justify-between text-xs text-slate-500"><span>${ses}</span><span>0 trades</span></div>`;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-white">${ses}</div>
+              <div class="text-xs text-slate-400">${g.count} trades · ${g.winRate.toFixed(0)}% Win Rate · ${g.evR.toFixed(2)}R EV</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="text-sm font-bold ${g.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(g.totalPnl, true)}</div>
+              <div class="text-xs text-slate-400">${fmtMoney(g.evDollars, true)} / tr</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('edgeBestCombo').textContent = bestLabel;
+      document.getElementById('edgeBestSub').textContent = 'Highest expectancy per trade in your log';
+    }
+
+    function estimatePassProb(winRatePct, avgRr, riskPctOfDd, dd, target, rounds = 1) {
+      const p = Math.min(0.95, Math.max(0.05, winRatePct / 100));
+      const risk = dd * (riskPctOfDd / 100);
+      const k = Math.max(1, dd / risk);
+      const n = Math.max(k + 1, (dd + target) / (risk * ((1 + avgRr) / 2)));
+      const q = 1 - p;
+      const evR = p * avgRr - q;
+      let single;
+      if (Math.abs(evR) < 0.01) {
+        single = dd / (dd + target);
+      } else {
+        const ratio = Math.max(0.1, Math.min(3, (1 - p) / (p * Math.pow(avgRr, 0.7))));
+        single = Math.abs(ratio - 1) < 1e-4 ? (k / n) : (1 - Math.pow(ratio, k)) / (1 - Math.pow(ratio, n));
+      }
+      single = Math.max(0.01, Math.min(0.99, single));
+      return Math.pow(single, rounds);
+    }
+
+    function renderOddsTable() {
+      const wr = parseFloat(document.getElementById('simWinRate').value) || 55;
+      const rr = parseFloat(document.getElementById('simAvgRr').value) || 1.2;
+      const rk = parseFloat(document.getElementById('simRiskPct').value) || 10;
+
+      const rows = [
+        { name: '$50K Standard', feeText: '$50 + $150 act', dd: 2000, target: 3000, rounds: 1, evalFee: 50, actFee: 150, note: 'Best if pass % < 23.3%' },
+        { name: '$50K No-Activation', feeText: '$85 ($0 act)', dd: 2000, target: 3000, rounds: 1, evalFee: 85, actFee: 0, note: 'Best if pass % > 23.3%' },
+        { name: 'Topstep Labs (4 tries)', feeText: '$79 ($19.75/try)', dd: 300, target: 600, rounds: 1, evalFee: 19.75, actFee: 0, note: 'Static DD · Best learning ROI' },
+        { name: 'General Challenge (2×)', feeText: '$99 ($1.5K cap)', dd: 500, target: 1500, rounds: 2, evalFee: 99, actFee: 0, note: 'Hardest 2-in-a-row hurdle' }
+      ];
+
+      document.getElementById('oddsTableBody').innerHTML = rows.map(r => {
+        const p = estimatePassProb(wr, rr, rk, r.dd, r.target, r.rounds);
+        const expCost = (r.evalFee / p) + r.actFee;
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-3 pr-3 font-semibold text-white">${r.name}</td>
+            <td class="py-3 px-3 text-slate-300 tabular-nums">${r.feeText}</td>
+            <td class="py-3 px-3 text-slate-300 tabular-nums">$${r.dd} / $${r.target}${r.rounds > 1 ? ' ×2' : ''}</td>
+            <td class="py-3 px-3 font-bold tabular-nums text-emerald-300">${(p * 100).toFixed(1)}%</td>
+            <td class="py-3 px-3 font-bold tabular-nums text-white">${fmtMoney(expCost)}</td>
+            <td class="py-3 pl-3 text-xs text-slate-400">${r.note}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function importTopstepCsv(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const banner = document.getElementById('csvStatusBanner');
+      if (lines.length < 2) {
+        banner.textContent = 'CSV appears empty. Make sure you exported from the TopstepX Trades tab.';
+        banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const findCol = (...names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+      const iDate = findCol('enteredat', 'entrytime', 'date', 'time');
+      const iSide = findCol('type', 'side', 'direction');
+      const iQty  = findCol('size', 'qty', 'quantity', 'contracts');
+      const iEnt  = findCol('entryprice', 'entry', 'buyprice');
+      const iExt  = findCol('exitprice', 'exit', 'sellprice');
+      const iPnl  = findCol('pnl', 'profit', 'netpnl');
+      const iFee  = findCol('fee', 'commission');
+
+      if (iSide === -1 || iEnt === -1 || iExt === -1) {
+        banner.textContent = 'Could not detect TopstepX columns (need Side/Type, EntryPrice, ExitPrice). Try the Sample CSV to see the format.';
+        banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      if (state.isDemo) { state.trades = []; state.isDemo = false; }
+
+      let imported = 0;
+      for (let r = 1; r < lines.length; r++) {
+        const cols = parseCsvLine(lines[r]);
+        if (cols.length < 3) continue;
+        const rawSide = (cols[iSide] || '').toLowerCase();
+        const dir = rawSide.includes('short') || rawSide.includes('sell') ? 'Short' : 'Long';
+        const contracts = Math.max(1, parseInt(cols[iQty], 10) || 1);
+        const entry = parseFloat(cols[iEnt]);
+        const exit = parseFloat(cols[iExt]);
+        if (isNaN(entry) || isNaN(exit)) continue;
+
+        let date = '2026-12-13', time = '09:30';
+        if (iDate !== -1 && cols[iDate]) {
+          const dt = cols[iDate].replace('T', ' ');
+          const mDate = dt.match(/\d{4}-\d{2}-\d{2}/);
+          const mTime = dt.match(/\d{2}:\d{2}/);
+          if (mDate) date = mDate[0];
+          if (mTime) time = mTime[0];
+        }
+
+        const fees = iFee !== -1 ? (parseFloat(cols[iFee]) || 0) : 0;
+        const rawPnl = iPnl !== -1 && !isNaN(parseFloat(cols[iPnl])) ? parseFloat(cols[iPnl]) : undefined;
+        const sl = dir === 'Long' ? entry - 20 : entry + 20;
+
+        state.trades.push({
+          id: 'csv-' + Date.now() + '-' + r,
+          date, time, dir, contracts, entry, sl, exit, fees, rawPnl,
+          model: 'OTE', goodTrade: true, notes: 'Imported from TopstepX CSV'
+        });
+        imported += 1;
+      }
+
+      saveState();
+      render();
+      banner.textContent = `Imported ${imported} trade${imported === 1 ? '' : 's'} from CSV! Tag each trade's Model (OTE/ICT/Mean Reversion) below.`;
+      banner.className = 'text-xs rounded-xl px-4 py-2.5 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+      banner.classList.remove('hidden');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['journal', 'edge', 'odds', 'sync'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${
+          active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+        }`;
+      });
+    }
+
+    function render() {
+      const m = computeAccountMetrics();
+      renderMetrics(m);
+      renderGuardrailBanner(m);
+      renderCalendar(m);
+      renderTradeTable();
+      renderEdgeAnalyzer(m);
+      renderEquityChart(m);
+      renderOddsTable();
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('accountSelect').addEventListener('change', (e) => {
+      state.accountKey = e.target.value;
+      saveState();
+      render();
+    });
+
+    document.getElementById('dirLongBtn').addEventListener('click', () => setDirection('Long'));
+    document.getElementById('dirShortBtn').addEventListener('click', () => setDirection('Short'));
+
+    ['tradeContracts', 'entryPrice', 'stopPrice', 'exitPrice', 'tradeFees'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLivePreview);
+    });
+
+    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('formError');
+      errEl.classList.add('hidden');
+
+      const date = document.getElementById('tradeDate').value;
+      const time = document.getElementById('tradeTime').value;
+      const contracts = parseInt(document.getElementById('tradeContracts').value, 10);
+      const entry = parseFloat(document.getElementById('entryPrice').value);
+      const sl = parseFloat(document.getElementById('stopPrice').value);
+      const exit = parseFloat(document.getElementById('exitPrice').value);
+      const fees = parseFloat(document.getElementById('tradeFees').value) || 0;
+      const model = document.getElementById('tradeModel').value;
+      const goodTrade = document.getElementById('goodTradeCheck').checked;
+      const notes = document.getElementById('tradeNotes').value.trim();
+
+      if (!date || isNaN(entry) || isNaN(sl) || isNaN(exit) || contracts < 1) {
+        errEl.textContent = 'Please fill in valid prices, date, and contract count.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (state.isDemo) { state.trades = []; state.isDemo = false; }
+
+      state.trades.push({
+        id: 'tr-' + Date.now(),
+        date, time, dir: state.direction, contracts, entry, sl, exit, fees, model, goodTrade, notes
+      });
+
+      const [yr, mo] = date.split('-').map(Number);
+      state.calYear = yr;
+      state.calMonth = mo - 1;
+      state.selectedDate = null;
+
+      saveState();
+      render();
+      document.getElementById('tradeNotes').value = '';
+    });
+
+    document.getElementById('tradeTableBody').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-delete-id]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-id');
+        state.trades = state.trades.filter(t => t.id !== id);
+        if (state.trades.length === 0) state.isDemo = false;
+        saveState();
+        render();
+        return;
+      }
+      const goodBtn = e.target.closest('[data-good-id]');
+      if (goodBtn) {
+        const id = goodBtn.getAttribute('data-good-id');
+        const tr = state.trades.find(t => t.id === id);
+        if (tr) { tr.goodTrade = !tr.goodTrade; saveState(); render(); }
+      }
+    });
+
+    document.getElementById('tradeTableBody').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-model-id]');
+      if (!sel) return;
+      const tr = state.trades.find(t => t.id === sel.getAttribute('data-model-id'));
+      if (tr) { tr.model = sel.value; saveState(); render(); }
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => importTopstepCsv(ev.target.result);
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('downloadSampleCsvBtn').addEventListener('click', () => {
+      const csv = [
+        'ContractName,EnteredAt,Type,Size,EntryPrice,ExitPrice,PnL,Fees',
+        'MNQZ6,2026-12-09 09:35:00,Long,2,21450.00,21495.00,180.00,2.60',
+        'MNQZ6,2026-12-12 09:48:00,Short,3,21610.00,21585.00,150.00,3.90'
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sample_topstepx_trades.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('clearDemoBtn').addEventListener('click', () => {
+      state.trades = [];
+      state.isDemo = false;
+      state.selectedDate = null;
+      saveState();
+      render();
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      state.calMonth -= 1;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+      render();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      state.calMonth += 1;
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+      render();
+    });
+
+    document.getElementById('closeInspectorBtn').addEventListener('click', () => { state.selectedDate = null; render(); });
+
+    document.getElementById('showAllTradesBtn').addEventListener('click', () => {
+      state.selectedDate = null;
+      render();
+    });
+
+    ['simWinRate', 'simAvgRr', 'simRiskPct'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderOddsTable);
+    });
+
+    document.getElementById('syncFromLogBtn').addEventListener('click', () => {
+      const g = summarizeGroup(state.trades);
+      if (!g) return;
+      document.getElementById('simWinRate').value = Math.round(g.winRate);
+      document.getElementById('simAvgRr').value = Math.max(0.5, Math.abs(g.evR) + 0.8).toFixed(1);
+      renderOddsTable();
+    });
+
+
+    function copyTextSafe(text, btnEl, origLabel) {
+      const done = () => {
+        btnEl.textContent = 'Copied!';
+        setTimeout(() => { btnEl.textContent = origLabel; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta); done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta); done();
+      }
+    }
+
+    document.getElementById('copyPineBtn').addEventListener('click', (e) => {
+      copyTextSafe(document.getElementById('pineCodeBlock').textContent, e.target, 'Copy Pine Script');
+    });
+
+    document.getElementById('copyWorkerBtn').addEventListener('click', (e) => {
+      copyTextSafe(document.getElementById('workerCodeBlock').textContent, e.target, 'Copy Worker JS');
+    });
+
+    document.getElementById('exportObsidianBtn').addEventListener('click', () => {
+      const m = computeAccountMetrics();
+      const lines = [
+        '---',
+        `account: "${m.acct.label}"`,
+        `net_pnl: ${m.netPnl.toFixed(2)}`,
+        `balance: ${m.runningBal.toFixed(2)}`,
+        `mll_buffer: ${m.mllBuffer.toFixed(2)}`,
+        `trades_count: ${state.trades.length}`,
+        'tags: [trading, topstep, mnq]',
+        '---',
+        '',
+        `# Topstep MNQ Journal — ${m.acct.label}`,
+        '',
+        `- **Net P&L:** ${fmtMoney(m.netPnl, true)}`,
+        `- **Net ROI (after $${m.acct.fee} fee):** ${fmtMoney(m.netPnl - m.acct.fee, true)}`,
+        `- **Drawdown Buffer:** ${fmtMoney(m.mllBuffer)} (Floor: ${fmtMoney(m.mllFloor)})`,
+        '',
+        '| Date | Time | Side | Qty | Entry | Exit | SL | Model | Good Trade | Net P&L |',
+        '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |'
+      ];
+      state.trades.forEach(t => {
+        const { pnl } = calcTradeStats(t);
+        lines.push(`| ${t.date} | ${t.time} | ${t.dir} | ${t.contracts} | ${t.entry} | ${t.exit} | ${t.sl || ''} | ${t.model} | ${t.goodTrade ? 'Yes' : 'No'} | ${fmtMoney(pnl, true)} |`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'Topstep_MNQ_Journal.md'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.trades, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'trades.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const arr = JSON.parse(ev.target.result);
+          if (Array.isArray(arr)) {
+            state.trades = arr;
+            state.isDemo = false;
+            saveState();
+            render();
+          }
+        } catch (err) {}
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('importAlertJsonBtn').addEventListener('click', () => {
+      const raw = document.getElementById('alertJsonInput').value.trim();
+      const status = document.getElementById('alertJsonStatus');
+      try {
+        const t = JSON.parse(raw);
+        if (!t.entry || !t.exit) throw new Error('Missing entry or exit');
+        if (state.isDemo) { state.trades = []; state.isDemo = false; }
+        state.trades.push({
+          id: 'tv-' + Date.now(),
+          date: t.date || '2026-12-13',
+          time: t.time || '09:30',
+          dir: t.dir === 'Short' ? 'Short' : 'Long',
+          contracts: Number(t.contracts) || 2,
+          entry: Number(t.entry),
+          sl: Number(t.sl) || Number(t.entry) - 20,
+          exit: Number(t.exit),
+          fees: Number(t.fees) || 2.60,
+          model: t.model || 'OTE',
+          goodTrade: true,
+          notes: 'Imported from TradingView Alert'
+        });
+        saveState();
+        render();
+        document.getElementById('alertJsonInput').value = '';
+        status.textContent = 'Trade imported from TradingView JSON!';
+        status.className = 'text-xs rounded-xl px-3 py-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+        status.classList.remove('hidden');
+      } catch (err) {
+        status.textContent = 'Invalid JSON. Paste the exact JSON from your TradingView alert.';
+        status.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+        status.classList.remove('hidden');
+      }
+    });
+
+
+    document.getElementById('syncGithubBtn').addEventListener('click', () => syncFromGithubUrl(false));
+    document.getElementById('githubSyncUrl').addEventListener('change', (e) => {
+      try { localStorage.setItem('topstep_gh_url', e.target.value.trim()); } catch (err) {}
+    });
+    document.getElementById('githubAutoLoad').addEventListener('change', (e) => {
+      try { localStorage.setItem('topstep_gh_autoload', e.target.checked ? '1' : '0'); } catch (err) {}
+    });
+    try {
+      const savedUrl = localStorage.getItem('topstep_gh_url') || 'https://raw.githubusercontent.com/cjpadtha/topstep-mnq-journal/main/trades.json';
+      const autoLoad = localStorage.getItem('topstep_gh_autoload') === '1';
+      document.getElementById('githubSyncUrl').value = savedUrl;
+      document.getElementById('githubAutoLoad').checked = autoLoad;
+      if (autoLoad && savedUrl) syncFromGithubUrl(true);
+    } catch (err) {}
+
+    // Init
+    document.getElementById('tradeDate').value = '2026-12-13';
+    loadState();
+    render();
+  </script>
+</body>
+</html>
